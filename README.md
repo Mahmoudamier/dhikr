@@ -5,10 +5,10 @@
 **مسبحة إلكترونية عربية أنيقة، تعمل دون إنترنت، وتُحدِّث نفسها من GitHub.**
 
 <a href="https://github.com/Mahmoudamier/dhikr/releases/latest/download/Dhikr-release.apk">
-  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D8%B0%D9%90%D9%83%D9%92%D8%B1-%D8%A3%D8%AD%D8%AF%D8%AB%20%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-0B7A5B?style=for-the-badge&labelColor=0B2A21" alt="⬇️ تحميل تطبيق ذِكْر" height="62">
+  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20DOWNLOAD-Dhikr%20APK%20%C2%B7%20Latest-0B7A5B?style=for-the-badge&labelColor=0B2A21" alt="Download Dhikr APK - Latest" height="62">
 </a>
 
-<sub>اضغط الزر لتحميل أحدث نسخة مباشرة (ملف APK) — أو <a href="https://github.com/Mahmoudamier/dhikr/releases">تصفّح كل الإصدارات</a></sub>
+<sub>اضغط الزر الأخضر لتحميل أحدث نسخة مباشرة (ملف APK) — أو <a href="https://github.com/Mahmoudamier/dhikr/releases">تصفّح كل الإصدارات</a></sub>
 
 <br/>
 
@@ -84,11 +84,11 @@
 
 <div align="center">
   <a href="https://github.com/Mahmoudamier/dhikr/releases/latest/download/Dhikr-release.apk">
-    <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D8%B0%D9%90%D9%83%D9%92%D8%B1-%D8%A3%D8%AD%D8%AF%D8%AB%20%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-0B7A5B?style=for-the-badge&labelColor=0B2A21" alt="⬇️ تحميل تطبيق ذِكْر" height="56">
+    <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20DOWNLOAD-Dhikr%20APK%20%C2%B7%20Latest-0B7A5B?style=for-the-badge&labelColor=0B2A21" alt="Download Dhikr APK - Latest" height="56">
   </a>
 </div>
 
-1. اضغط زر **«⬇️ تحميل تطبيق ذِكْر»** بالأعلى — سيبدأ تنزيل ملف `Dhikr-release.apk` مباشرة دون أي خطوات أخرى.
+1. اضغط الزر الأخضر **«⬇️ DOWNLOAD — Dhikr APK»** بالأعلى — سيبدأ تنزيل ملف `Dhikr-release.apk` مباشرة دون أي خطوات أخرى.
 2. افتح الملف الذي نزل على هاتفك (من الإشعار أو من مجلد التنزيلات).
 3. اضغط **تثبيت**، وإن ظهرت رسالة «السماح بالتثبيت من هذا المصدر» فعّل السماح ثم أكمل.
 
