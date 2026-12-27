@@ -70,14 +70,70 @@ class DhikrRepository(
         next
     }
 
+    /** Sets a manual target. Any link to an adhkar entry is released, since the goal is now custom. */
     suspend fun updateTarget(target: Int?): ActiveSessionEntity = mutex.withLock {
         val normalized = target?.coerceIn(1, DhikrLimits.MAX_TARGET)
         val previous = _active.value
-        var next = previous.copy(target = normalized)
+        var next = previous.copy(target = normalized, dhikrId = null)
 
         db.withTransaction {
             next = syncLinkedSession(next)
             dao.upsertActive(next)
+        }
+
+        _active.value = next
+        notifyWidgets(next)
+        next
+    }
+
+    /**
+     * Makes one of the adhkar the goal of the live counter.
+     *
+     * - A different dhikr than the current one starts a fresh counter (zero, new title, description
+     *   and target). Unsaved progress on the previous counter is first written to history so no
+     *   dhikr is ever lost.
+     * - The same dhikr already on the counter only updates its target/name and keeps the count, so
+     *   switching e.g. at-tahleel between 10 and 100 continues seamlessly.
+     */
+    suspend fun applyDhikrGoal(
+        dhikrId: String,
+        title: String,
+        description: String,
+        target: Int
+    ): ActiveSessionEntity = mutex.withLock {
+        val current = _active.value
+        val now = System.currentTimeMillis()
+        val cleanTitle = title.trim().take(DhikrLimits.MAX_TITLE)
+        val cleanDescription = description.trim().take(DhikrLimits.MAX_DESCRIPTION)
+        val cleanTarget = target.coerceIn(1, DhikrLimits.MAX_TARGET)
+        var next: ActiveSessionEntity = current
+
+        db.withTransaction {
+            if (current.dhikrId == dhikrId) {
+                next = current.copy(
+                    title = cleanTitle,
+                    description = cleanDescription,
+                    target = cleanTarget
+                )
+                next = syncLinkedSession(next)
+                dao.upsertActive(next)
+            } else {
+                if (current.count > 0 && current.linkedSessionId == null) {
+                    dao.insertSession(current.toSavedSession(savedAt = now))
+                }
+                next = ActiveSessionEntity(
+                    id = 1,
+                    linkedSessionId = null,
+                    dhikrId = dhikrId,
+                    title = cleanTitle,
+                    description = cleanDescription,
+                    count = 0,
+                    target = cleanTarget,
+                    startedAt = now,
+                    lastActivityAt = now
+                )
+                dao.upsertActive(next)
+            }
         }
 
         _active.value = next

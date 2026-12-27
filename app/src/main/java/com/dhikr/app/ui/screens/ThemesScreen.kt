@@ -24,10 +24,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -59,6 +61,7 @@ import com.dhikr.app.ui.components.TasbeehVisual
 fun ThemesScreen(
     viewModel: DhikrViewModel,
     isDark: Boolean,
+    onBack: () -> Unit,
     onMessage: (String) -> Unit
 ) {
     val settingsState by viewModel.settings.collectAsStateWithLifecycle()
@@ -66,7 +69,18 @@ fun ThemesScreen(
     var previewTheme by remember { mutableStateOf<TasbeehTheme?>(null) }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        DhikrTopBar(title = "الثيمات")
+        DhikrTopBar(
+            title = "الثيمات",
+            navigationIcon = {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "رجوع",
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
+        )
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             modifier = Modifier.fillMaxSize(),

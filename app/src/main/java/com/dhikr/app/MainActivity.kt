@@ -26,7 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Countertops
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +70,7 @@ import com.dhikr.app.data.ThemeMode
 import com.dhikr.app.ui.DhikrViewModel
 import com.dhikr.app.ui.components.UpdateDialog
 import com.dhikr.app.ui.components.shouldShowDialog
+import com.dhikr.app.ui.screens.AdhkarScreen
 import com.dhikr.app.ui.screens.HistoryScreen
 import com.dhikr.app.ui.screens.HomeScreen
 import com.dhikr.app.ui.screens.SessionDetailScreen
@@ -102,11 +103,13 @@ private enum class DhikrRoute(
     val icon: ImageVector
 ) {
     HOME("home", "المسبحة", Icons.Rounded.Countertops),
+    ADHKAR("adhkar", "الأذكار", Icons.AutoMirrored.Rounded.MenuBook),
     HISTORY("history", "السجل", Icons.Rounded.History),
-    THEMES("themes", "الثيمات", Icons.Rounded.Palette),
     SETTINGS("settings", "الإعدادات", Icons.Rounded.Settings)
 }
 
+/** Sub-page opened from Settings; hidden from the bottom bar and has its own back arrow. */
+private const val ROUTE_THEMES = "themes"
 private const val ROUTE_SESSION_DETAIL = "session/{sessionId}"
 
 @Composable
@@ -151,7 +154,7 @@ private fun DhikrNavHost(viewModel: DhikrViewModel, isDark: Boolean) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showBottomBar = currentRoute != ROUTE_SESSION_DETAIL
+    val showBottomBar = currentRoute != ROUTE_SESSION_DETAIL && currentRoute != ROUTE_THEMES
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -225,6 +228,13 @@ private fun DhikrNavHost(viewModel: DhikrViewModel, isDark: Boolean) {
                     onMessage = showMessage
                 )
             }
+            composable(DhikrRoute.ADHKAR.route) {
+                AdhkarScreen(
+                    viewModel = viewModel,
+                    onOpenHome = { navController.navigateTab(DhikrRoute.HOME.route) },
+                    onMessage = showMessage
+                )
+            }
             composable(DhikrRoute.HISTORY.route) {
                 HistoryScreen(
                     viewModel = viewModel,
@@ -233,10 +243,11 @@ private fun DhikrNavHost(viewModel: DhikrViewModel, isDark: Boolean) {
                     onMessage = showMessage
                 )
             }
-            composable(DhikrRoute.THEMES.route) {
+            composable(ROUTE_THEMES) {
                 ThemesScreen(
                     viewModel = viewModel,
                     isDark = isDark,
+                    onBack = { navController.popBackStack() },
                     onMessage = showMessage
                 )
             }
@@ -244,7 +255,7 @@ private fun DhikrNavHost(viewModel: DhikrViewModel, isDark: Boolean) {
                 SettingsScreen(
                     viewModel = viewModel,
                     isDark = isDark,
-                    onOpenThemes = { navController.navigateTab(DhikrRoute.THEMES.route) },
+                    onOpenThemes = { navController.navigate(ROUTE_THEMES) },
                     onMessage = showMessage
                 )
             }

@@ -45,6 +45,20 @@ class DhikrViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repository.updateTarget(target) }
     }
 
+    /** Links one of the adhkar (id, title, period, count) to the live counter as its goal. */
+    fun applyDhikrGoal(
+        dhikrId: String,
+        title: String,
+        description: String,
+        target: Int,
+        onDone: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            repository.applyDhikrGoal(dhikrId, title, description, target)
+            onDone()
+        }
+    }
+
     fun updateActiveDetails(title: String, description: String, onDone: () -> Unit = {}) {
         viewModelScope.launch {
             repository.updateTitleAndDescription(title, description)

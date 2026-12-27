@@ -24,14 +24,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -48,9 +53,11 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -65,6 +72,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,12 +82,16 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dhikr.app.ScreenOffActivity
 import com.dhikr.app.data.ActiveSessionEntity
+import com.dhikr.app.data.AdhkarCatalog
+import com.dhikr.app.data.AdhkarGoal
+import com.dhikr.app.data.AdhkarItem
 import com.dhikr.app.data.AppSettings
 import com.dhikr.app.data.goalReached
 import com.dhikr.app.data.hasTarget
 import com.dhikr.app.data.progressFraction
 import com.dhikr.app.share.ShareCardData
 import com.dhikr.app.ui.DhikrViewModel
+import com.dhikr.app.ui.components.AdhkarGoalPickerDialog
 import com.dhikr.app.ui.components.ConfirmDialog
 import com.dhikr.app.ui.components.EditDetailsDialog
 import com.dhikr.app.ui.components.SaveSessionDialog
@@ -110,8 +123,19 @@ fun HomeScreen(
     var showScreenOffInfo by rememberSaveable { mutableStateOf(false) }
     var showShare by rememberSaveable { mutableStateOf(false) }
     var menuExpanded by rememberSaveable { mutableStateOf(false) }
+    var showGoalFromAdhkar by rememberSaveable { mutableStateOf(false) }
+    var pendingDhikrId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingDhikrCount by rememberSaveable { mutableStateOf<Int?>(null) }
 
     val goalReached = active.goalReached()
+    val linkedDhikr = AdhkarCatalog.byId(active.dhikrId)
+    // The linked dhikr text is collapsed by default; expanding it turns the column scrollable so
+    // long texts stay fully readable without squeezing the tap area away.
+    var dhikrExpanded by rememberSaveable(linkedDhikr?.id) { mutableStateOf(false) }
+    val homeScroll = rememberScrollState()
+    LaunchedEffect(dhikrExpanded) {
+        if (!dhikrExpanded) homeScroll.scrollTo(0)
+    }
 
     Box(
         modifier = Modifier
@@ -201,6 +225,7 @@ fun HomeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .then(if (dhikrExpanded) Modifier.verticalScroll(homeScroll) else Modifier)
                     .padding(horizontal = 20.dp)
             ) {
                 // Optional title + description (hidden by default, controlled independently)
@@ -227,16 +252,34 @@ fun HomeScreen(
                     }
                 }
 
+                // Linked adhkar card (only while the counter counts one of the adhkar)
+                if (linkedDhikr != null) {
+                    LinkedDhikrCard(
+                        item = linkedDhikr,
+                        active = active,
+                        expanded = dhikrExpanded,
+                        onToggle = { dhikrExpanded = !dhikrExpanded }
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
+
                 // The entire remaining area counts on tap, not only the circle.
                 TasbeehTapArea(
                     theme = settings.tasbeehTheme,
                     count = active.count,
                     target = active.target,
                     isDark = isDark,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(vertical = 4.dp),
+                    modifier = if (dhikrExpanded) {
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 260.dp)
+                            .padding(vertical = 4.dp)
+                    } else {
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .padding(vertical = 4.dp)
+                    },
                     showHint = active.count == 0,
                     onTap = { viewModel.handleTap(settings) }
                 )
@@ -278,6 +321,64 @@ fun HomeScreen(
                     if (target == null) "تم إلغاء العدد المستهدف"
                     else "تم تحديد الهدف: ${ArabicText.formatNumber(target)}"
                 )
+            },
+            linkedDhikrTitle = linkedDhikr?.title,
+            onPickFromAdhkar = {
+                showTargetPicker = false
+                showGoalFromAdhkar = true
+            }
+        )
+    }
+
+    if (showGoalFromAdhkar) {
+        AdhkarGoalPickerDialog(
+            linkedId = active.dhikrId,
+            linkedTarget = active.target,
+            onDismiss = { showGoalFromAdhkar = false },
+            onSelect = { goal ->
+                showGoalFromAdhkar = false
+                if (active.count > 0 && active.dhikrId != goal.item.id) {
+                    // Switching to a different dhikr starts from zero; confirm so progress is kept.
+                    pendingDhikrId = goal.item.id
+                    pendingDhikrCount = goal.count
+                } else {
+                    viewModel.applyDhikrGoal(
+                        dhikrId = goal.item.id,
+                        title = goal.item.title,
+                        description = goal.item.period.title,
+                        target = goal.count
+                    ) {
+                        onMessage("تم ربط الهدف بذكر «${goal.item.title}»")
+                    }
+                }
+            }
+        )
+    }
+
+    val pendingGoal = AdhkarCatalog.byId(pendingDhikrId)?.let { item ->
+        pendingDhikrCount?.let { count -> AdhkarGoal(item, count) }
+    }
+    if (pendingGoal != null) {
+        ConfirmDialog(
+            title = "بدء عدّ «${pendingGoal.item.title}»؟",
+            message = "سيُحفظ تقدّمك الحالي (${ArabicText.formatNumber(active.count)}) في السجل، ثم يبدأ عدّ هذا الذكر من الصفر بعدد ${ArabicText.formatNumber(pendingGoal.count)}.",
+            confirmLabel = "ابدأ العدّ",
+            icon = Icons.AutoMirrored.Rounded.MenuBook,
+            onConfirm = {
+                pendingDhikrId = null
+                pendingDhikrCount = null
+                viewModel.applyDhikrGoal(
+                    dhikrId = pendingGoal.item.id,
+                    title = pendingGoal.item.title,
+                    description = pendingGoal.item.period.title,
+                    target = pendingGoal.count
+                ) {
+                    onMessage("تم ربط الهدف بذكر «${pendingGoal.item.title}»")
+                }
+            },
+            onDismiss = {
+                pendingDhikrId = null
+                pendingDhikrCount = null
             }
         )
     }
@@ -617,13 +718,13 @@ private fun HomeActionRow(
             label = "تصفير",
             onClick = onReset,
             enabled = active.count > 0,
-            modifier = Modifier.weight(1f).fillMaxHeight()
+            modifier = Modifier.weight(1f).fillMaxHeight().testTag("home_action_reset")
         )
         HomeActionButton(
             icon = Icons.Rounded.Flag,
             label = targetLabel,
             onClick = onTarget,
-            modifier = Modifier.weight(1f).fillMaxHeight()
+            modifier = Modifier.weight(1f).fillMaxHeight().testTag("home_action_target")
         )
         HomeActionButton(
             icon = Icons.Rounded.Save,
@@ -631,7 +732,7 @@ private fun HomeActionRow(
             onClick = onSave,
             enabled = active.count > 0,
             primary = true,
-            modifier = Modifier.weight(1f).fillMaxHeight()
+            modifier = Modifier.weight(1f).fillMaxHeight().testTag("home_action_save")
         )
     }
 }
@@ -675,6 +776,133 @@ private fun HomeActionButton(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false)
             )
+        }
+    }
+}
+
+/**
+ * Shown on the home screen while the counter is linked to one of the adhkar. The text is collapsed
+ * to three lines by default and expands in place; while expanded the home column scrolls so the
+ * full text stays readable.
+ */
+@Composable
+private fun LinkedDhikrCard(
+    item: AdhkarItem,
+    active: ActiveSessionEntity,
+    expanded: Boolean,
+    onToggle: () -> Unit
+) {
+    val reached = active.goalReached()
+    val longText = item.text.length > 90
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("linked_dhikr_card"),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+    ) {
+        Column(modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                            contentDescription = null,
+                            modifier = Modifier.size(17.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(1.dp))
+                    Text(
+                        text = "${item.period.title} • ${item.countLabel}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                if (reached) {
+                    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                modifier = Modifier.size(13.dp),
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = "تم الهدف",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
+                } else if (active.hasTarget()) {
+                    val target = active.target ?: 0
+                    Text(
+                        text = ArabicText.formatProgress(minOf(active.count, target), target),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = item.text,
+                style = TextStyle(
+                    fontFamily = Amiri,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 18.sp,
+                    lineHeight = 31.sp,
+                    letterSpacing = 0.sp
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Start,
+                maxLines = if (expanded) Int.MAX_VALUE else 3,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (longText) {
+                TextButton(
+                    onClick = onToggle,
+                    modifier = Modifier.heightIn(min = 36.dp).testTag("linked_dhikr_toggle"),
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                ) {
+                    Text(
+                        text = if (expanded) "طيّ النص" else "عرض النص كاملًا",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Icon(
+                        imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            } else {
+                Spacer(Modifier.height(6.dp))
+            }
         }
     }
 }

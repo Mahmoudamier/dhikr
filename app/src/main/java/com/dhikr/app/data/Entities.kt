@@ -31,11 +31,15 @@ fun SessionEntity.goalReached(): Boolean = target != null && target > 0 && count
  *
  * [linkedSessionId] is non-null while this counter is the live continuation of a saved session.
  * In that case every tap updates the saved session too.
+ *
+ * [dhikrId] is non-null while the counter is counting one of the adhkar from [AdhkarCatalog]
+ * (e.g. "morning:5"); the home screen then shows the dhikr text with its own goal.
  */
 @Entity(tableName = "active_session")
 data class ActiveSessionEntity(
     @PrimaryKey val id: Int = 1,
     val linkedSessionId: Long? = null,
+    val dhikrId: String? = null,
     val title: String = "",
     val description: String = "",
     val count: Int = 0,

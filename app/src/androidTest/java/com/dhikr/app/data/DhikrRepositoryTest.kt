@@ -452,4 +452,120 @@ class DhikrRepositoryTest {
             context.deleteDatabase(dbName)
         }
     }
+
+    // ── Adhkar goal linking ───────────────────────────────────────────────────
+
+    @Test
+    fun applyDhikrGoalStartsFreshCounterAndKeepsPreviousProgressInHistory() = runBlocking {
+        repo.updateTitleAndDescription("ذكر قديم", "وصف")
+        repeat(7) { repo.increment() }
+
+        val active = repo.applyDhikrGoal("morning:5", "دعاء الحفظ", "أذكار الصباح", 3)
+
+        assertEquals(0, active.count)
+        assertEquals(3, active.target)
+        assertEquals("morning:5", active.dhikrId)
+        assertEquals("دعاء الحفظ", active.title)
+        assertEquals("أذكار الصباح", active.description)
+        assertNull(active.linkedSessionId)
+        // The previous progress was not lost: it is in history.
+        val sessions = savedSessions()
+        assertEquals(1, sessions.size)
+        assertEquals(7, sessions.single().count)
+        assertEquals("ذكر قديم", sessions.single().title)
+        // And the linked counter is persisted on disk.
+        val onDisk = repo.currentActiveFromDisk()!!
+        assertEquals("morning:5", onDisk.dhikrId)
+        assertEquals(3, onDisk.target)
+    }
+
+    @Test
+    fun applyingTheSameDhikrAgainKeepsTheCountAndOnlyChangesTheGoal() = runBlocking {
+        repo.applyDhikrGoal("morning:6", "التهليل", "أذكار الصباح", 10)
+        repeat(4) { repo.increment() }
+
+        val active = repo.applyDhikrGoal("morning:6", "التهليل", "أذكار الصباح", 100)
+
+        assertEquals(4, active.count)
+        assertEquals(100, active.target)
+        assertEquals("morning:6", active.dhikrId)
+        assertTrue(savedSessions().isEmpty())
+    }
+
+    @Test
+    fun switchingToAnotherDhikrArchivesTheLinkedDhikrProgress() = runBlocking {
+        repo.applyDhikrGoal("morning:5", "دعاء الحفظ", "أذكار الصباح", 3)
+        repeat(3) { repo.increment() }
+
+        val active = repo.applyDhikrGoal("evening:12", "التسبيح", "أذكار المساء", 100)
+
+        assertEquals("evening:12", active.dhikrId)
+        assertEquals(0, active.count)
+        assertEquals(100, active.target)
+        assertEquals("التسبيح", active.title)
+        val sessions = savedSessions()
+        assertEquals(1, sessions.size)
+        assertEquals("دعاء الحفظ", sessions.single().title)
+        assertEquals(3, sessions.single().count)
+    }
+
+    @Test
+    fun manualTargetClearsTheDhikrLink() = runBlocking {
+        repo.applyDhikrGoal("morning:5", "دعاء الحفظ", "أذكار الصباح", 3)
+        repo.increment()
+
+        val active = repo.updateTarget(33)
+
+        assertNull(active.dhikrId)
+        assertEquals(33, active.target)
+        assertEquals(1, active.count)
+    }
+
+    @Test
+    fun resetKeepsTheDhikrLinkSoTheSameDhikrCanBeRepeated() = runBlocking {
+        repo.applyDhikrGoal("morning:5", "دعاء الحفظ", "أذكار الصباح", 3)
+        repeat(3) { repo.increment() }
+
+        val active = repo.resetCounter()
+
+        assertEquals(0, active.count)
+        assertEquals("morning:5", active.dhikrId)
+        assertEquals(3, active.target)
+        assertEquals("دعاء الحفظ", active.title)
+    }
+
+    @Test
+    fun newSessionAndContinuingASavedSessionClearTheDhikrLink() = runBlocking {
+        repo.applyDhikrGoal("morning:5", "دعاء الحفظ", "أذكار الصباح", 3)
+        repeat(3) { repo.increment() }
+        val savedId = repo.saveSession("دعاء الحفظ", "أذكار الصباح", asNew = false)
+
+        // Saving keeps the link on the live counter.
+        assertEquals("morning:5", repo.active.value.dhikrId)
+
+        val fresh = repo.startNewSession(33)
+        assertNull(fresh.dhikrId)
+
+        // Continuing a saved session restores its data but starts unlinked.
+        assertTrue(repo.continueSession(savedId))
+        val continued = repo.active.value
+        assertNull(continued.dhikrId)
+        assertEquals("دعاء الحفظ", continued.title)
+        assertEquals(3, continued.count)
+    }
+
+    @Test
+    fun linkedDhikrSessionStaysInSyncWhenSaved() = runBlocking {
+        repo.applyDhikrGoal("morning:5", "دعاء الحفظ", "أذكار الصباح", 3)
+        repo.increment()
+        repo.increment()
+        val savedId = repo.saveSession("دعاء الحفظ", "أذكار الصباح", asNew = false)
+        repo.increment()
+
+        val saved = savedSessions().first { it.id == savedId }
+        assertEquals(3, saved.count)
+        assertEquals(3, saved.target)
+        assertTrue(saved.isCompleted)
+        assertEquals("morning:5", repo.active.value.dhikrId)
+    }
 }

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -65,22 +66,33 @@ class MainActivityTest {
         waitForCount(readCount() ?: 0)
         composeRule.onNodeWithTag("nav_home").assertExists()
 
+        composeRule.onNodeWithTag("nav_adhkar").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("المعوذات").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("nav_adhkar").assertIsSelected()
+
         composeRule.onNodeWithTag("nav_history").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithText("السجل").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("nav_history").assertIsSelected()
 
-        composeRule.onNodeWithTag("nav_themes").performClick()
-        composeRule.waitForIdle()
-        composeRule.onAllNodesWithText("كلاسيكي").fetchSemanticsNodes().isNotEmpty()
-        composeRule.onNodeWithTag("nav_themes").assertIsSelected()
-
         composeRule.onNodeWithTag("nav_settings").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithText("وضع الألوان").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("nav_settings").assertIsSelected()
+
+        // Themes is now a sub-page opened from Settings, with a back arrow instead of a tab.
+        composeRule.onNodeWithText("ثيم المسبحة").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("كلاسيكي").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithContentDescription("رجوع").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("وضع الألوان").fetchSemanticsNodes().isNotEmpty()
+        }
 
         composeRule.onNodeWithTag("nav_home").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
