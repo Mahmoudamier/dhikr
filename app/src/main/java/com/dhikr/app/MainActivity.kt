@@ -41,6 +41,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -170,6 +171,11 @@ private fun DhikrNavHost(viewModel: DhikrViewModel, isDark: Boolean) {
     // handles "new version available -> download -> install". Nothing is downloaded without a tap.
     val updateManager = viewModel.graph.updateManager
     val updateState by updateManager.state.collectAsStateWithLifecycle()
+    // On a cold start ON_RESUME has already fired by the time this screen composes (settings load
+    // first), so run the first foreground check explicitly; the lifecycle effect covers later resumes.
+    LaunchedEffect(Unit) {
+        updateManager.onForeground()
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         updateManager.onForeground()
     }

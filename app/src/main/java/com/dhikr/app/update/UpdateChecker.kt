@@ -82,12 +82,33 @@ object UpdateChecker {
             UpdateInfo(
                 version = version,
                 tag = tag,
-                notes = root.optString("body").trim(),
+                notes = cleanNotes(root.optString("body")),
                 apkUrl = apk?.first,
                 releaseUrl = releaseUrl,
                 sizeBytes = apk?.second
             )
         )
+    }
+
+    /**
+     * Turns the raw GitHub release body into plain text for the "ما الجديد" section: Markdown
+     * images are dropped, links keep only their label, HTML tags and entities (such as the download
+     * badge some releases carry at the top) are removed, and leftover blank lines are collapsed.
+     */
+    fun cleanNotes(raw: String): String {
+        var text = raw.replace("\r\n", "\n").replace('\r', '\n')
+        text = text.replace(Regex("!\\[[^\\]]*]\\([^)]*\\)"), "")
+        text = text.replace(Regex("\\[([^\\]]+)]\\([^)]*\\)"), "$1")
+        text = text.replace(Regex("<[^>]*>"), "")
+        text = text.replace("&nbsp;", " ")
+            .replace("&amp;", "&")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&#39;", "'")
+        text = text.lines().joinToString("\n") { it.trim() }
+        text = text.replace(Regex("\n{3,}"), "\n\n")
+        return text.trim()
     }
 
     /**

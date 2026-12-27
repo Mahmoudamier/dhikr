@@ -129,4 +129,43 @@ class UpdateCheckerTest {
             UpdateChecker.latestReleaseApi()
         )
     }
+
+    @Test
+    fun notesAreStrippedOfHtmlAndMarkdownDecoration() {
+        val raw = """
+            <p align="center">
+              <a href="https://example.com/app.apk">
+                <img src="https://img.shields.io/badge/x" alt="Download" height="58">
+              </a>
+            </p>
+
+            ## ذِكْر ١.٠.٢
+
+            - إصلاح تكبير الخط &amp; تحسينات
+            - [صفحة الإصدار](https://example.com)
+        """.trimIndent()
+
+        val notes = UpdateChecker.cleanNotes(raw)
+
+        assertFalse(notes.contains("<"))
+        assertFalse(notes.contains("shields.io"))
+        assertFalse(notes.contains("href"))
+        assertTrue(notes.startsWith("## ذِكْر ١.٠.٢"))
+        assertTrue(notes.contains("إصلاح تكبير الخط & تحسينات"))
+        assertTrue(notes.contains("صفحة الإصدار"))
+        assertFalse(notes.contains("(https://example.com)"))
+    }
+
+    @Test
+    fun plainNotesAreKeptAsWritten() {
+        val plain = "## ما الجديد\n\n- تحسين السرعة\n- إصلاح الأخطاء"
+        assertEquals(plain, UpdateChecker.cleanNotes(plain))
+    }
+
+    @Test
+    fun parsedReleaseUsesCleanedNotes() {
+        val json = releaseJson(tag = "v2.0.0", body = "<b>جديد</b>")
+        val result = UpdateChecker.parseRelease(json, "1.0.2") as UpdateResult.Available
+        assertEquals("جديد", result.info.notes)
+    }
 }
