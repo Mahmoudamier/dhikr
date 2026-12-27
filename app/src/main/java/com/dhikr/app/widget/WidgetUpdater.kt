@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
+import android.util.TypedValue
 import com.dhikr.app.DhikrApp
 import com.dhikr.app.MainActivity
 import com.dhikr.app.R
@@ -16,6 +17,7 @@ import com.dhikr.app.data.ActiveSessionEntity
 import com.dhikr.app.data.AppSettings
 import com.dhikr.app.data.SettingsRepository
 import com.dhikr.app.data.goalReached
+import com.dhikr.app.ui.theme.effectiveFontScale
 import com.dhikr.app.util.ArabicText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -130,7 +132,28 @@ object WidgetUpdater {
             views.setOnClickPendingIntent(R.id.widget_logo, openIntent)
             views.setOnClickPendingIntent(R.id.widget_hint, openIntent)
         }
+        applyClampedTextSizes(context, views, kind)
         return views
+    }
+
+    /**
+     * Widget text is declared in sp in the layouts, so the launcher would blow it up with the
+     * device font scale and push it out of the fixed widget bounds. Re-apply each label at its
+     * design size multiplied by the same clamped scale the app itself uses, so the widget stays
+     * fully readable at any accessibility font setting.
+     */
+    private fun applyClampedTextSizes(context: Context, views: RemoteViews, kind: WidgetKind) {
+        if (kind == WidgetKind.SMALL) return
+        val density = context.resources.displayMetrics.density
+        val scale = effectiveFontScale(context.resources.configuration.fontScale)
+        fun px(sp: Float): Float = sp * density * scale
+        val custom = kind == WidgetKind.CUSTOM
+        views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_PX, px(if (custom) 14f else 13f))
+        views.setTextViewTextSize(R.id.widget_progress_text, TypedValue.COMPLEX_UNIT_PX, px(if (custom) 12f else 11f))
+        if (custom) {
+            views.setTextViewTextSize(R.id.widget_badge, TypedValue.COMPLEX_UNIT_PX, px(11f))
+            views.setTextViewTextSize(R.id.widget_hint, TypedValue.COMPLEX_UNIT_PX, px(12f))
+        }
     }
 
     private fun openAppPendingIntent(context: Context): PendingIntent {

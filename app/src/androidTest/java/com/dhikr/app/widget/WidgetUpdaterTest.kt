@@ -1,6 +1,7 @@
 package com.dhikr.app.widget
 
 import android.content.Context
+import android.content.res.Configuration
 import android.view.ContextThemeWrapper
 import android.view.View
 import android.widget.FrameLayout
@@ -9,7 +10,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhikr.app.R
 import com.dhikr.app.data.ActiveSessionEntity
+import com.dhikr.app.ui.theme.MAX_SUPPORTED_FONT_SCALE
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -87,5 +90,26 @@ class WidgetUpdaterTest {
             context.getString(R.string.widget_default_title),
             root.findViewById<TextView>(R.id.widget_title).text.toString()
         )
+    }
+
+    @Test
+    fun widgetLabelsAreClampedWhenTheSystemFontIsHuge() {
+        // Simulate a device set to the largest font scale (2.0x): the labels must stay at their
+        // design size multiplied by the capped scale, so they cannot overflow the widget bounds.
+        val base = ApplicationProvider.getApplicationContext<Context>()
+        val config = Configuration(base.resources.configuration).apply { fontScale = 2.0f }
+        val huge = ContextThemeWrapper(
+            base.createConfigurationContext(config),
+            android.R.style.Theme_Material_Light
+        )
+        val parent = FrameLayout(huge)
+        val root = WidgetUpdater.buildRemoteViews(huge, WidgetKind.CUSTOM, sample()).apply(huge, parent)
+
+        val density = huge.resources.displayMetrics.density
+        val title = root.findViewById<TextView>(R.id.widget_title)
+        val hint = root.findViewById<TextView>(R.id.widget_hint)
+        assertEquals(14f * density * MAX_SUPPORTED_FONT_SCALE, title.textSize, 0.5f)
+        assertEquals(12f * density * MAX_SUPPORTED_FONT_SCALE, hint.textSize, 0.5f)
+        assertTrue(title.textSize < 14f * density * 2.0f)
     }
 }

@@ -12,12 +12,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -602,7 +605,11 @@ private fun HomeActionRow(
         else -> "الهدف ${ArabicText.formatNumber(target)}"
     }
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            // Equal height for all three buttons: when a larger system font makes a label wrap
+            // onto two lines, the row grows and the shorter buttons stretch to match.
+            .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         HomeActionButton(
@@ -610,13 +617,13 @@ private fun HomeActionRow(
             label = "تصفير",
             onClick = onReset,
             enabled = active.count > 0,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).fillMaxHeight()
         )
         HomeActionButton(
             icon = Icons.Rounded.Flag,
             label = targetLabel,
             onClick = onTarget,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).fillMaxHeight()
         )
         HomeActionButton(
             icon = Icons.Rounded.Save,
@@ -624,7 +631,7 @@ private fun HomeActionRow(
             onClick = onSave,
             enabled = active.count > 0,
             primary = true,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).fillMaxHeight()
         )
     }
 }
@@ -644,7 +651,9 @@ private fun HomeActionButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier
-            .height(54.dp)
+            // Minimum height only: with a large font the label may wrap onto two lines and the
+            // button grows instead of cutting the text off.
+            .heightIn(min = 54.dp)
             .alpha(if (enabled) 1f else 0.42f),
         shape = RoundedCornerShape(18.dp),
         color = container,
@@ -652,7 +661,7 @@ private fun HomeActionButton(
         border = if (primary) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 6.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -661,9 +670,10 @@ private fun HomeActionButton(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
             )
         }
     }

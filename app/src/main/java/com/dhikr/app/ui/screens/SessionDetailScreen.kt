@@ -5,12 +5,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -391,9 +394,11 @@ private fun SessionActions(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(
             onClick = onContinue,
-            modifier = Modifier.fillMaxWidth().height(54.dp),
+            // Minimum height only, so the label can wrap instead of being clipped when the
+            // system font scale is large.
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             shape = RoundedCornerShape(18.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
         ) {
             Icon(
                 imageVector = if (isLinkedActive) Icons.Rounded.EventAvailable else Icons.Rounded.PlayArrow,
@@ -403,7 +408,10 @@ private fun SessionActions(
             Spacer(Modifier.width(8.dp))
             Text(
                 text = if (isLinkedActive) "العودة إلى المسبحة" else "استكمال الذكر",
-                style = MaterialTheme.typography.labelLarge
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                modifier = Modifier.weight(1f, fill = false)
             )
         }
         if (!isLinkedActive) {
@@ -418,29 +426,48 @@ private fun SessionActions(
         if (session.count > 0) {
             FilledTonalButton(
                 onClick = onShare,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 shape = RoundedCornerShape(18.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp)
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
             ) {
                 Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(19.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("مشاركة الإنجاز", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    text = "مشاركة الإنجاز",
+                    style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            // Both buttons keep the same height even when one label wraps onto a second line.
+            modifier = Modifier.height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             OutlinedButton(
                 onClick = onEdit,
-                modifier = Modifier.weight(1f).height(50.dp),
-                shape = RoundedCornerShape(16.dp)
+                modifier = Modifier.weight(1f).heightIn(min = 50.dp).fillMaxHeight(),
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
             ) {
                 Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("تعديل البيانات", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    text = "تعديل البيانات",
+                    style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
             }
             OutlinedButton(
                 onClick = onDelete,
-                modifier = Modifier.weight(1f).height(50.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 50.dp).fillMaxHeight(),
                 shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                 colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
                     contentColor = MaterialTheme.colorScheme.error
                 ),
@@ -448,7 +475,13 @@ private fun SessionActions(
             ) {
                 Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("حذف الجلسة", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    text = "حذف الجلسة",
+                    style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
             }
         }
     }
