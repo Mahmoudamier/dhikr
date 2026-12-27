@@ -4,6 +4,14 @@
 
 **مسبحة إلكترونية عربية أنيقة، تعمل دون إنترنت، وتُحدِّث نفسها من GitHub.**
 
+<a href="https://github.com/Mahmoudamier/dhikr/releases/latest/download/Dhikr-release.apk">
+  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D8%B0%D9%90%D9%83%D9%92%D8%B1-%D8%A3%D8%AD%D8%AF%D8%AB%20%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-0B7A5B?style=for-the-badge&labelColor=0B2A21" alt="⬇️ تحميل تطبيق ذِكْر" height="62">
+</a>
+
+<sub>اضغط الزر لتحميل أحدث نسخة مباشرة (ملف APK) — أو <a href="https://github.com/Mahmoudamier/dhikr/releases">تصفّح كل الإصدارات</a></sub>
+
+<br/>
+
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](#)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)](#)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](#)
@@ -74,9 +82,19 @@
 
 ## 📲 التثبيت
 
-1. افتح صفحة [**Releases**](../../releases/latest).
-2. نزّل أحدث ملف `Dhikr-vX.Y.Z-release.apk`.
-3. ثبّته على هاتفك (قد يطلب أندرويد السماح بالتثبيت من هذا المصدر).
+<div align="center">
+  <a href="https://github.com/Mahmoudamier/dhikr/releases/latest/download/Dhikr-release.apk">
+    <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%D8%AA%D8%AD%D9%85%D9%8A%D9%84%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D8%B0%D9%90%D9%83%D9%92%D8%B1-%D8%A3%D8%AD%D8%AF%D8%AB%20%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1-0B7A5B?style=for-the-badge&labelColor=0B2A21" alt="⬇️ تحميل تطبيق ذِكْر" height="56">
+  </a>
+</div>
+
+1. اضغط زر **«⬇️ تحميل تطبيق ذِكْر»** بالأعلى — سيبدأ تنزيل ملف `Dhikr-release.apk` مباشرة دون أي خطوات أخرى.
+2. افتح الملف الذي نزل على هاتفك (من الإشعار أو من مجلد التنزيلات).
+3. اضغط **تثبيت**، وإن ظهرت رسالة «السماح بالتثبيت من هذا المصدر» فعّل السماح ثم أكمل.
+
+> **رابط التحميل المباشر (ثابت لكل الإصدارات):**
+> https://github.com/Mahmoudamier/dhikr/releases/latest/download/Dhikr-release.apk
+> ويمكنك بدلًا من ذلك فتح صفحة [**الإصدارات**](../../releases) واختيار أي إصدار وتنزيل ملف `Dhikr-release.apk` منه.
 
 > **يعمل على أي جهاز أندرويد 8.0 (API 26) فأحدث**، ويحتوي الـ APK على معماريات `arm64-v8a` و`armeabi-v7a` و`x86` و`x86_64`.
 
@@ -98,7 +116,7 @@ https://api.github.com/repos/Mahmoudamier/dhikr/releases/latest
    ```
 2. من صفحة **Releases** اضغط **Draft a new release**:
    - **Tag**: مثل `v1.0.2` (يجب أن يكون أكبر من إصدار التطبيق الحالي).
-   - أرفق الـ APK باسم يحتوي كلمة `release` مثل `Dhikr-v1.0.2-release.apk` (إن وُجدت عدة ملفات APK يفضّل التطبيق الملف الذي يحتوي اسمه على `release`).
+   - أرفق الـ APK بنفس الاسم **`Dhikr-release.apk`** في كل إصدار — هذا ما يُبقي زر التحميل المباشر (`releases/latest/download/Dhikr-release.apk`) صالحًا دائمًا، ويتعرّف عليه التطبيق لأنه يحتوي كلمة `release`. (إن رفعت الاسم بالنسخة مثل `Dhikr-v1.0.2-release.apk` فسيعمل التحديث التلقائي أيضًا، لكن زر التحميل المباشر في الأعلى سيتوقف عن العمل.)
    - اكتب ملاحظات الإصدار في خانة الوصف — تظهر للمستخدم تحت «ما الجديد».
    - لا تضع علامة **Pre-release** ولا تحفظه كمسودة.
 3. اضغط **Publish release**. خلال ساعة كحد أقصى (أو فورًا عند الضغط على «التحقق من التحديثات») سيظهر التحديث لكل المستخدمين.
