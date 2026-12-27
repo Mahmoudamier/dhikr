@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Amiri-style Arabic-Indic zero (a rounded dot) for the widgets, so the starting
+     count reads as "٠" instead of the geometric diamond Tajawal draws at ٠. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M12,6.4 L17.6,12 L12,17.6 L6.4,12 Z"
+        android:strokeColor="#FF000000"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.4" />
+</vector>

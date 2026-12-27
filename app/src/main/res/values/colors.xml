@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Deep emerald sampled from the brand artwork; fills any area a launcher mask
+         reveals outside the artwork itself. -->
+    <color name="ic_launcher_background">#063F12</color>
+    <color name="window_background">#F6F3EA</color>
+    <color name="black">#000000</color>
+
+    <!-- Widget palette — light -->
+    <color name="widget_bg">#FFFDF7</color>
+    <color name="widget_card2">#F2EBDD</color>
+    <color name="widget_text">#1D2A24</color>
+    <color name="widget_muted">#67756E</color>
+    <color name="widget_accent">#1F5C4A</color>
+    <color name="widget_on_accent">#FFFFFF</color>
+    <color name="widget_gold">#B18A4A</color>
+    <color name="widget_track">#E6DECC</color>
+    <color name="widget_stroke">#E3DAC8</color>
+    <color name="widget_soft">#E3EFE8</color>
+    <color name="widget_on_soft">#164436</color>
+</resources>

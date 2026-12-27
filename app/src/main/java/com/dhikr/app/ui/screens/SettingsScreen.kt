@@ -1,0 +1,596 @@
+package com.dhikr.app.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.SettingsBrightness
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Title
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dhikr.app.BuildConfig
+import com.dhikr.app.data.DhikrLimits
+import com.dhikr.app.data.TasbeehTheme
+import com.dhikr.app.data.ThemeMode
+import com.dhikr.app.data.VibrationStrength
+import com.dhikr.app.ui.DhikrViewModel
+import com.dhikr.app.ui.components.ConfirmDialog
+import com.dhikr.app.ui.components.DhikrTopBar
+import com.dhikr.app.ui.components.SectionCard
+import com.dhikr.app.ui.components.SectionLabel
+import com.dhikr.app.ui.components.TargetPickerDialog
+import com.dhikr.app.update.CheckOutcome
+import com.dhikr.app.update.UpdateManager
+import com.dhikr.app.update.UpdateState
+import com.dhikr.app.util.ArabicText
+import com.dhikr.app.util.HijriDate
+
+@Composable
+fun SettingsScreen(
+    viewModel: DhikrViewModel,
+    isDark: Boolean,
+    onOpenThemes: () -> Unit,
+    onMessage: (String) -> Unit
+) {
+    val settingsState by viewModel.settings.collectAsStateWithLifecycle()
+    val settings = settingsState ?: return
+    val active by viewModel.active.collectAsStateWithLifecycle()
+    val updateManager = viewModel.graph.updateManager
+    val updateState by updateManager.state.collectAsStateWithLifecycle()
+    var showDefaultTarget by rememberSaveable { mutableStateOf(false) }
+    var showResetConfirm by rememberSaveable { mutableStateOf(false) }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        DhikrTopBar(title = "الإعدادات")
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(top = 2.dp, bottom = 30.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // ── Appearance ─────────────────────────────────────────────────────
+            SectionLabel("المظهر")
+            SectionCard {
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.SettingsBrightness,
+                    title = "وضع الألوان",
+                    subtitle = when (settings.themeMode) {
+                        ThemeMode.LIGHT -> "الواجهة فاتحة دائمًا"
+                        ThemeMode.DARK -> "الواجهة داكنة دائمًا"
+                        ThemeMode.SYSTEM -> "يتبع إعداد الوضع الداكن في الجهاز"
+                    }
+                )
+                Spacer(Modifier.height(4.dp))
+                SingleChoiceSegmentedButtonRow(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)
+                ) {
+                    val modes = listOf(
+                        ThemeMode.LIGHT to Icons.Rounded.LightMode,
+                        ThemeMode.DARK to Icons.Rounded.DarkMode,
+                        ThemeMode.SYSTEM to Icons.Rounded.SettingsBrightness
+                    )
+                    modes.forEachIndexed { index, (mode, icon) ->
+                        SegmentedButton(
+                            selected = settings.themeMode == mode,
+                            onClick = { viewModel.setThemeMode(mode) },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
+                            icon = {
+                                Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+                            }
+                        ) {
+                            Text(mode.label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                SettingsDivider()
+                SettingsNavigationRow(
+                    icon = Icons.Rounded.Palette,
+                    title = "ثيم المسبحة",
+                    subtitle = settings.tasbeehTheme.title,
+                    onClick = onOpenThemes
+                )
+            }
+
+            // ── Interaction ────────────────────────────────────────────────────
+            SectionLabel("التفاعل والتذكير", modifier = Modifier.padding(top = 12.dp))
+            SectionCard {
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.Vibration,
+                    title = "الاهتزاز عند كل ذكر",
+                    subtitle = "اهتزاز مع كل ضغطة على المسبحة",
+                    checked = settings.vibrationEnabled,
+                    onCheckedChange = { viewModel.setVibrationEnabled(it) }
+                )
+                if (settings.vibrationEnabled) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "قوة الاهتزاز",
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    SingleChoiceSegmentedButtonRow(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)
+                    ) {
+                        val strengths = VibrationStrength.entries
+                        strengths.forEachIndexed { index, strength ->
+                            SegmentedButton(
+                                selected = settings.vibrationStrength == strength,
+                                onClick = { viewModel.setVibrationStrength(strength) },
+                                shape = SegmentedButtonDefaults.itemShape(index = index, count = strengths.size)
+                            ) {
+                                Text(strength.label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
+                SettingsDivider()
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.MusicNote,
+                    title = "صوت النقر",
+                    subtitle = "نقرة صوتية هادئة مع كل ذكر (مغلقة افتراضيًا)",
+                    checked = settings.soundEnabled,
+                    onCheckedChange = { viewModel.setSoundEnabled(it) }
+                )
+                SettingsDivider()
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.TouchApp,
+                    title = "اهتزاز بلوغ الهدف",
+                    subtitle = "تنبيه مزدوج عند الوصول إلى العدد المستهدف",
+                    checked = settings.goalHapticEnabled && settings.vibrationEnabled,
+                    enabled = settings.vibrationEnabled,
+                    onCheckedChange = { viewModel.setGoalHapticEnabled(it) }
+                )
+            }
+
+            // ── Display ────────────────────────────────────────────────────────
+            SectionLabel("العرض في المسبحة", modifier = Modifier.padding(top = 12.dp))
+            SectionCard {
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.CalendarMonth,
+                    title = "إظهار التاريخ الهجري",
+                    subtitle = "تقويم أم القرى، مخفي افتراضيًا",
+                    checked = settings.showHijriDate,
+                    onCheckedChange = { viewModel.setShowHijriDate(it) }
+                )
+                if (settings.showHijriDate) {
+                    HijriPreview(offsetDays = settings.hijriOffsetDays)
+                    HijriOffsetStepper(
+                        offset = settings.hijriOffsetDays,
+                        onDecrease = { viewModel.adjustHijriOffset(-1) },
+                        onIncrease = { viewModel.adjustHijriOffset(1) },
+                        onReset = { viewModel.resetHijriOffset() }
+                    )
+                }
+                SettingsDivider()
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.Title,
+                    title = "إظهار عنوان الذكر",
+                    subtitle = if (settings.showTitle) {
+                        val currentTitle = active.title.trim()
+                        if (currentTitle.isEmpty()) {
+                            "مفعّل — أضف عنوانًا من أعلى المسبحة"
+                        } else {
+                            "يظهر حاليًا: $currentTitle"
+                        }
+                    } else {
+                        "مستقل عن التاريخ، مخفي افتراضيًا"
+                    },
+                    checked = settings.showTitle,
+                    onCheckedChange = { viewModel.setShowTitle(it) }
+                )
+            }
+
+            // ── Counting ───────────────────────────────────────────────────────
+            SectionLabel("العدّ", modifier = Modifier.padding(top = 12.dp))
+            SectionCard {
+                SettingsNavigationRow(
+                    icon = Icons.Rounded.Flag,
+                    title = "الهدف الافتراضي للذكر الجديد",
+                    subtitle = when (val target = settings.defaultTarget) {
+                        null -> "بلا عدد مستهدف"
+                        else -> ArabicText.formatNumber(target)
+                    },
+                    onClick = { showDefaultTarget = true }
+                )
+            }
+
+            // ── Updates ────────────────────────────────────────────────────────
+            SectionLabel("التحديثات", modifier = Modifier.padding(top = 12.dp))
+            SectionCard {
+                SettingsNavigationRow(
+                    icon = Icons.Rounded.SystemUpdate,
+                    title = "التحقق من التحديثات",
+                    subtitle = when (updateState) {
+                        is UpdateState.Checking -> "جارٍ التحقق من وجود إصدار جديد…"
+                        is UpdateState.Downloading -> "جارٍ تنزيل التحديث…"
+                        is UpdateState.ReadyToInstall -> "التحديث جاهز للتثبيت"
+                        else -> "الإصدار الحالي ${ArabicText.toArabicDigits(BuildConfig.VERSION_NAME)} • يُفحص تلقائيًا عند فتح التطبيق"
+                    },
+                    onClick = {
+                        updateManager.checkNow { outcome ->
+                            when (outcome) {
+                                CheckOutcome.UP_TO_DATE -> onMessage("أنت تستخدم أحدث إصدار")
+                                CheckOutcome.AVAILABLE -> Unit // the update dialog opens on its own
+                                CheckOutcome.FAILED -> onMessage(UpdateManager.MESSAGE_CHECK_FAILED)
+                            }
+                        }
+                    }
+                )
+            }
+
+            // ── Data & about ───────────────────────────────────────────────────
+            SectionLabel("البيانات", modifier = Modifier.padding(top = 12.dp))
+            SectionCard {
+                SettingsNavigationRow(
+                    icon = Icons.Rounded.RestartAlt,
+                    title = "إعادة ضبط الإعدادات",
+                    subtitle = "يعيد كل الإعدادات إلى الوضع الافتراضي فقط",
+                    tint = MaterialTheme.colorScheme.error,
+                    onClick = { showResetConfirm = true }
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "ذِكْر • الإصدار ${ArabicText.toArabicDigits(BuildConfig.VERSION_NAME)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "بياناتك محفوظة على جهازك فقط • لا يُستخدم الإنترنت إلا للتحقق من التحديثات",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+
+    if (showDefaultTarget) {
+        TargetPickerDialog(
+            currentTarget = settings.defaultTarget,
+            onDismiss = { showDefaultTarget = false },
+            onConfirm = { target ->
+                showDefaultTarget = false
+                viewModel.setDefaultTarget(target)
+                onMessage(
+                    if (target == null) "تم تعيين الهدف الافتراضي: بلا هدف"
+                    else "تم تعيين الهدف الافتراضي: ${ArabicText.formatNumber(target)}"
+                )
+            }
+        )
+    }
+
+    if (showResetConfirm) {
+        ConfirmDialog(
+            title = "إعادة ضبط الإعدادات؟",
+            message = "ستعود كل الإعدادات إلى قيمتها الافتراضية (المظهر، الثيم، الاهتزاز، الصوت، التاريخ، العنوان، والهدف الافتراضي).\n\nلن تتأثر الجلسات المحفوظة في السجل ولا العداد الحالي.",
+            confirmLabel = "إعادة الضبط",
+            icon = Icons.Rounded.RestartAlt,
+            destructive = true,
+            onConfirm = {
+                showResetConfirm = false
+                viewModel.resetSettings { onMessage("تمت إعادة ضبط الإعدادات") }
+            },
+            onDismiss = { showResetConfirm = false }
+        )
+    }
+}
+
+@Composable
+private fun HijriPreview(offsetDays: Int) {
+    val info by produceState(initialValue = HijriDate.today(offsetDays), key1 = offsetDays) {
+        while (true) {
+            value = HijriDate.today(offsetDays)
+            kotlinx.coroutines.delay(60_000L)
+        }
+    }
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp)
+            .padding(bottom = 4.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.CalendarMonth,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "معاينة التاريخ",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                )
+                Text(
+                    text = HijriDate.format(info),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HijriOffsetStepper(
+    offset: Int,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
+    onReset: () -> Unit
+) {
+    Column(modifier = Modifier.padding(horizontal = 14.dp).padding(bottom = 8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "تعديل اليوم يدويًا",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = when {
+                        offset == 0 -> "مطابق لتقويم أم القرى"
+                        offset == 1 -> "متقدّم يومًا واحدًا"
+                        offset == 2 -> "متقدّم يومين"
+                        offset > 2 -> "متقدّم ${ArabicText.formatNumber(offset)} أيام"
+                        offset == -1 -> "متأخر يومًا واحدًا"
+                        offset == -2 -> "متأخر يومين"
+                        else -> "متأخر ${ArabicText.formatNumber(-offset)} أيام"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            StepperButton(
+                icon = Icons.Rounded.Remove,
+                description = "إنقاص يوم",
+                enabled = offset > -DhikrLimits.HIJRI_OFFSET_LIMIT,
+                onClick = onDecrease
+            )
+            Text(
+                text = signedOffsetLabel(offset),
+                modifier = Modifier.widthIn(min = 44.dp).padding(horizontal = 4.dp),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            StepperButton(
+                icon = Icons.Rounded.Add,
+                description = "زيادة يوم",
+                enabled = offset < DhikrLimits.HIJRI_OFFSET_LIMIT,
+                onClick = onIncrease
+            )
+        }
+        if (offset != 0) {
+            TextButton(
+                onClick = onReset,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp),
+                modifier = Modifier.height(34.dp)
+            ) {
+                Text("إعادة التعديل إلى الصفر", style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+}
+
+private fun signedOffsetLabel(offset: Int): String = when {
+    offset == 0 -> "٠"
+    offset > 0 -> "+${ArabicText.formatNumber(offset)}"
+    else -> "−${ArabicText.formatNumber(-offset)}"
+}
+
+@Composable
+private fun StepperButton(
+    icon: ImageVector,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(40.dp).alpha(if (enabled) 1f else 0.35f),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = description,
+                modifier = Modifier.size(19.dp),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsSwitchRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean? = null,
+    enabled: Boolean = true,
+    onCheckedChange: ((Boolean) -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.45f)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        SettingIcon(icon = icon)
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (checked != null && onCheckedChange != null) {
+            Spacer(Modifier.width(8.dp))
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                enabled = enabled,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    checkedTrackColor = MaterialTheme.colorScheme.primary
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsNavigationRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    tint: Color = MaterialTheme.colorScheme.primary,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        SettingIcon(icon = icon, tint = tint)
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = if (tint == MaterialTheme.colorScheme.error) tint else MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        // In RTL a "go to page" chevron points left, toward the reading direction.
+        Icon(
+            imageVector = Icons.Rounded.KeyboardArrowLeft,
+            contentDescription = null,
+            modifier = Modifier.size(22.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun SettingIcon(icon: ImageVector, tint: Color = MaterialTheme.colorScheme.primary) {
+    Surface(
+        shape = RoundedCornerShape(13.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.padding(9.dp).size(19.dp),
+            tint = tint
+        )
+    }
+}
+
+@Composable
+private fun SettingsDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .height(1.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f))
+    )
+}

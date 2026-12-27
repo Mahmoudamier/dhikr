@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Downloaded update APKs live in filesDir/updates. -->
+    <files-path
+        name="updates"
+        path="updates/" />
+    <!-- Session cards rendered for sharing live in cacheDir/shared. -->
+    <cache-path
+        name="shared_cards"
+        path="shared/" />
+</paths>

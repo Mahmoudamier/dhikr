@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ذِكْر</string>
+    <string name="widget_small_label">ذِكْر — المسبحة الصغيرة</string>
+    <string name="widget_small_description">عداد واضح وزر زيادة سريع في مساحة صغيرة.</string>
+    <string name="widget_medium_label">ذِكْر — المسبحة المتوسطة</string>
+    <string name="widget_medium_description">العدد واسم الذكر والتقدم نحو الهدف.</string>
+    <string name="widget_custom_label">ذِكْر — المسبحة القابلة للتخصيص</string>
+    <string name="widget_custom_description">تصميم غني يتكيف مع حجم الويدجت والوضع الفاتح أو الداكن.</string>
+    <string name="widget_default_title">ذِكْر</string>
+    <string name="widget_add_description">زيادة العداد</string>
+    <string name="widget_open_description">فتح تطبيق ذِكْر</string>
+    <string name="widget_zero_description">العدد الحالي صفر</string>
+    <string name="widget_completed">تم الهدف</string>
+    <string name="widget_goal_label">الهدف</string>
+    <string name="widget_continue_hint">اضغط + للذكر</string>
+</resources>

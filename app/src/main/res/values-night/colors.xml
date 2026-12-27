@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window_background">#0D1512</color>
+
+    <!-- Widget palette — dark -->
+    <color name="widget_bg">#14201B</color>
+    <color name="widget_card2">#0E1814</color>
+    <color name="widget_text">#EDF2ED</color>
+    <color name="widget_muted">#9BAAA2</color>
+    <color name="widget_accent">#7FC8AC</color>
+    <color name="widget_on_accent">#0D1D17</color>
+    <color name="widget_gold">#D8B36A</color>
+    <color name="widget_track">#2B3B34</color>
+    <color name="widget_stroke">#2D3F37</color>
+    <color name="widget_soft">#1C3B31</color>
+    <color name="widget_on_soft">#A8DDC7</color>
+</resources>

@@ -1,0 +1,18 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+app/build/
+*.jks
+*.keystore
+# Build outputs and local verification artifacts
+*.apk
+*_log.txt
+shot_*.png
+ui.xml
+.workbuddy-ai/
