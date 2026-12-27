@@ -49,8 +49,9 @@ https://api.github.com/repos/Mahmoudamier/dhikr/releases/latest
 
 ملفات الـ APK تظهر في `app/build/outputs/apk/debug/` و`app/build/outputs/apk/release/`.
 
-> على ويندوز مع مسار يحتوي حروفًا عربية، إن فشل `gradlew.bat` استخدم:
-> `java -Xmx64m -Duser.dir="C:\Users\mahmo\Desktop\dhikr_ascii" -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain :app:assembleRelease`
+> المشروع موجود في `C:\Users\mahmo\Documents\New folder`، ومن هذا المسار تُشغَّل الأوامر:
+> `java -Xmx64m -Duser.dir="C:\Users\mahmo\Documents\New folder" -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain :app:assembleRelease`
+> (المسار الجديد إنجليزي، فلا تظهر مشكلة الحروف العربية القديمة؛ هذه الصيغة تصلح أيضًا كحل احتياطي.)
 
 **الاختبارات:** ٢١ اختبار وحدة (الأرقام العربية، التاريخ الهجري، مقارنة الإصدارات وتحليل استجابة GitHub) و٥٢ اختبار جهاز (قاعدة البيانات، الواجهة، الودجات، مولّد بطاقة المشاركة وحفظها، مدير التحديث ضد خادم HTTP محلي، وحوارا المشاركة والتحديث).
 
