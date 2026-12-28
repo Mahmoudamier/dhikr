@@ -33,6 +33,12 @@ object UpdateChecker {
 
     const val REPO = "Mahmoudamier/dhikr"
 
+    /** The update dialog never shows more than this many highlights. */
+    const val MAX_UPDATE_BULLETS = 5
+
+    /** Longest highlight (in characters) kept for the update dialog; longer lines are shortened. */
+    const val MAX_BULLET_CHARS = 90
+
     fun latestReleaseApi(repo: String = REPO): String =
         "https://api.github.com/repos/$repo/releases/latest"
 
@@ -109,6 +115,43 @@ object UpdateChecker {
         text = text.lines().joinToString("\n") { it.trim() }
         text = text.replace(Regex("\n{3,}"), "\n\n")
         return text.trim()
+    }
+
+    /**
+     * Condenses raw release notes into the short list of highlights shown in the update dialog:
+     * Markdown headings are skipped, bullet glyphs are stripped, and at most [maxBullets] lines are
+     * kept, each shortened to [maxCharsPerBullet] characters at a word boundary. This keeps the
+     * dialog readable even when a release body is long.
+     */
+    fun summarizeNotes(
+        raw: String,
+        maxBullets: Int = MAX_UPDATE_BULLETS,
+        maxCharsPerBullet: Int = MAX_BULLET_CHARS
+    ): List<String> {
+        if (maxBullets <= 0 || maxCharsPerBullet <= 1) return emptyList()
+        val bullets = mutableListOf<String>()
+        for (rawLine in cleanNotes(raw).split('\n')) {
+            val line = rawLine.trim()
+            if (line.isEmpty()) continue
+            // Markdown headings are titles, not highlights.
+            if (Regex("^#{1,6}\\s").containsMatchIn(line)) continue
+            var text = line
+                .replace(Regex("^([-*•·–—✓✔✅]|\\d+[.)])\\s*"), "")
+                .replace(Regex("^[*_`]+|[*_`]+$"), "")
+                .trim()
+            if (text.isEmpty()) continue
+            if (text.length > maxCharsPerBullet) text = shortenAtWord(text, maxCharsPerBullet)
+            bullets += text
+            if (bullets.size >= maxBullets) break
+        }
+        return bullets
+    }
+
+    private fun shortenAtWord(text: String, maxChars: Int): String {
+        val cut = text.take(maxChars - 1)
+        val lastSpace = cut.lastIndexOf(' ')
+        val base = if (lastSpace >= maxChars / 2) cut.substring(0, lastSpace) else cut
+        return base.trimEnd(' ', '،', '؛', ',', '.') + "…"
     }
 
     /**

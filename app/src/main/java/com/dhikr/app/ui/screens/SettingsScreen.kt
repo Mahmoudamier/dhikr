@@ -10,17 +10,18 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,8 +35,10 @@ import androidx.compose.material.icons.automirrored.rounded.ShortText
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.HourglassEmpty
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.MusicNote
@@ -50,9 +53,7 @@ import androidx.compose.material.icons.rounded.SettingsBrightness
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -79,6 +80,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -99,13 +101,18 @@ import com.dhikr.app.ui.components.ConfirmDialog
 import com.dhikr.app.ui.components.DhikrTopBar
 import com.dhikr.app.ui.components.ReminderTimePickerDialog
 import com.dhikr.app.ui.components.SectionCard
-import com.dhikr.app.ui.components.SectionLabel
 import com.dhikr.app.ui.components.TargetPickerDialog
 import com.dhikr.app.update.CheckOutcome
 import com.dhikr.app.update.UpdateManager
 import com.dhikr.app.update.UpdateState
 import com.dhikr.app.util.ArabicText
 import com.dhikr.app.util.HijriDate
+import com.dhikr.app.util.HijriDateInfo
+import com.dhikr.app.util.Occasions
+import com.dhikr.app.util.UpcomingOccasion
+
+/** Short feedback form opened from Settings → تواصل معنا. */
+internal const val CONTACT_FORM_URL = "https://forms.gle/6jvRKBXp6rBVhTg69"
 
 @Composable
 fun SettingsScreen(
@@ -184,6 +191,10 @@ fun SettingsScreen(
         }
     }
 
+    // Spacing system for the whole page:
+    //  • page inset 16dp, card inner inset 16dp, divider inset 16dp;
+    //  • every row is at least 64dp tall with 12dp vertical padding (comfortable touch target);
+    //  • label → card 10dp, card → next label 26dp, footnote 8dp under its card.
     Column(modifier = Modifier.fillMaxSize()) {
         DhikrTopBar(title = "الإعدادات")
         Column(
@@ -191,12 +202,12 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(top = 2.dp, bottom = 30.dp),
+                .padding(top = 4.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // ── Appearance ─────────────────────────────────────────────────────
-            SectionLabel("المظهر")
-            SectionCard {
+            SettingsSectionLabel("المظهر", top = 0.dp)
+            SectionCard(contentPadding = PaddingValues(vertical = 4.dp)) {
                 SettingsSwitchRow(
                     icon = Icons.Rounded.SettingsBrightness,
                     title = "وضع الألوان",
@@ -206,9 +217,9 @@ fun SettingsScreen(
                         ThemeMode.SYSTEM -> "يتبع إعداد الوضع الداكن في الجهاز"
                     }
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(2.dp))
                 SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
                 ) {
                     val modes = listOf(
                         ThemeMode.LIGHT to Icons.Rounded.LightMode,
@@ -228,7 +239,7 @@ fun SettingsScreen(
                         }
                     }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
                 SettingsDivider()
                 SettingsNavigationRow(
                     icon = Icons.Rounded.Palette,
@@ -239,8 +250,8 @@ fun SettingsScreen(
             }
 
             // ── Interaction ────────────────────────────────────────────────────
-            SectionLabel("التفاعل", modifier = Modifier.padding(top = 12.dp))
-            SectionCard {
+            SettingsSectionLabel("التفاعل")
+            SectionCard(contentPadding = PaddingValues(vertical = 4.dp)) {
                 SettingsSwitchRow(
                     icon = Icons.Rounded.Vibration,
                     title = "الاهتزاز عند كل ذكر",
@@ -249,16 +260,16 @@ fun SettingsScreen(
                     onCheckedChange = { viewModel.setVibrationEnabled(it) }
                 )
                 if (settings.vibrationEnabled) {
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = "قوة الاهتزاز",
                         modifier = Modifier.padding(horizontal = 16.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     SingleChoiceSegmentedButtonRow(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
                     ) {
                         val strengths = VibrationStrength.entries
                         strengths.forEachIndexed { index, strength ->
@@ -271,7 +282,7 @@ fun SettingsScreen(
                             }
                         }
                     }
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(12.dp))
                 }
                 SettingsDivider()
                 SettingsSwitchRow(
@@ -293,8 +304,8 @@ fun SettingsScreen(
             }
 
             // ── Reminders ──────────────────────────────────────────────────────
-            SectionLabel("التذكيرات", modifier = Modifier.padding(top = 12.dp))
-            SectionCard {
+            SettingsSectionLabel("التذكيرات")
+            SectionCard(contentPadding = PaddingValues(vertical = 4.dp)) {
                 REMINDER_PERIODS.forEachIndexed { index, period ->
                     if (index > 0) SettingsDivider()
                     val enabled = settings.isReminderEnabled(period)
@@ -312,26 +323,19 @@ fun SettingsScreen(
                         switchTestTag = "reminder_switch_${period.key}"
                     )
                     if (enabled) {
-                        SettingsNavigationRow(
-                            icon = Icons.Rounded.Schedule,
-                            title = "وقت التذكير",
-                            subtitle = "يوميًا الساعة ${ArabicText.formatTimeOfDay(minute)}",
+                        ReminderTimeRow(
+                            timeLabel = "يوميًا الساعة ${ArabicText.formatTimeOfDay(minute)}",
                             onClick = { timePickerPeriod = period.key },
                             modifier = Modifier.testTag("reminder_time_${period.key}")
                         )
                     }
                 }
             }
-            Text(
-                text = "تذكيرات محلية تعمل دون إنترنت، ويفتح الضغط عليها الورد المحدد مباشرة.",
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-            )
+            SettingsFootnote("تذكيرات محلية تعمل دون إنترنت، ويفتح الضغط عليها الورد المحدد مباشرة.")
 
             // ── Display ────────────────────────────────────────────────────────
-            SectionLabel("العرض في المسبحة", modifier = Modifier.padding(top = 12.dp))
-            SectionCard {
+            SettingsSectionLabel("العرض في المسبحة")
+            SectionCard(contentPadding = PaddingValues(vertical = 4.dp)) {
                 SettingsSwitchRow(
                     icon = Icons.Rounded.CalendarMonth,
                     title = "إظهار التاريخ الهجري",
@@ -368,8 +372,8 @@ fun SettingsScreen(
             }
 
             // ── Counting ───────────────────────────────────────────────────────
-            SectionLabel("العدّ", modifier = Modifier.padding(top = 12.dp))
-            SectionCard {
+            SettingsSectionLabel("العدّ")
+            SectionCard(contentPadding = PaddingValues(vertical = 4.dp)) {
                 SettingsNavigationRow(
                     icon = Icons.Rounded.Flag,
                     title = "الهدف الافتراضي للذكر الجديد",
@@ -377,13 +381,14 @@ fun SettingsScreen(
                         null -> "بلا عدد مستهدف"
                         else -> ArabicText.formatNumber(target)
                     },
-                    onClick = { showDefaultTarget = true }
+                    onClick = { showDefaultTarget = true },
+                    modifier = Modifier.testTag("settings_default_target")
                 )
             }
 
             // ── Updates ────────────────────────────────────────────────────────
-            SectionLabel("التحديثات", modifier = Modifier.padding(top = 12.dp))
-            SectionCard {
+            SettingsSectionLabel("التحديثات")
+            SectionCard(contentPadding = PaddingValues(vertical = 4.dp)) {
                 SettingsNavigationRow(
                     icon = Icons.Rounded.SystemUpdate,
                     title = "التحقق من التحديثات",
@@ -405,9 +410,23 @@ fun SettingsScreen(
                 )
             }
 
+            // ── Contact ────────────────────────────────────────────────────────
+            SettingsSectionLabel("تواصل معنا")
+            SectionCard(contentPadding = PaddingValues(vertical = 4.dp)) {
+                SettingsNavigationRow(
+                    icon = Icons.Rounded.ChatBubbleOutline,
+                    title = "إرسال ملاحظة أو اقتراح",
+                    subtitle = "نموذج قصير لمساعدتنا على تطوير التطبيق",
+                    onClick = {
+                        if (!openContactForm(context)) onMessage("تعذّر فتح المتصفح")
+                    },
+                    modifier = Modifier.testTag("settings_contact")
+                )
+            }
+
             // ── Data & about ───────────────────────────────────────────────────
-            SectionLabel("البيانات", modifier = Modifier.padding(top = 12.dp))
-            SectionCard {
+            SettingsSectionLabel("البيانات")
+            SectionCard(contentPadding = PaddingValues(vertical = 4.dp)) {
                 SettingsNavigationRow(
                     icon = Icons.Rounded.RestartAlt,
                     title = "إعادة ضبط الإعدادات",
@@ -417,7 +436,7 @@ fun SettingsScreen(
                 )
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -547,44 +566,83 @@ private fun openNotificationSettings(context: Context) {
     }
 }
 
+private fun openContactForm(context: Context): Boolean = try {
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CONTACT_FORM_URL)))
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+}
+
+private data class HijriPreviewState(val info: HijriDateInfo, val occasion: UpcomingOccasion?)
+
 @Composable
 private fun HijriPreview(offsetDays: Int) {
-    val info by produceState(initialValue = HijriDate.today(offsetDays), key1 = offsetDays) {
+    val state by produceState(
+        initialValue = HijriPreviewState(HijriDate.today(offsetDays), Occasions.upcoming(offsetDays)),
+        key1 = offsetDays
+    ) {
         while (true) {
-            value = HijriDate.today(offsetDays)
+            value = HijriPreviewState(HijriDate.today(offsetDays), Occasions.upcoming(offsetDays))
             kotlinx.coroutines.delay(60_000L)
         }
     }
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp)
-            .padding(bottom = 4.dp),
-        shape = RoundedCornerShape(16.dp),
+            .padding(horizontal = 16.dp)
+            .padding(top = 2.dp, bottom = 10.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.CalendarMonth,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-            Spacer(Modifier.width(8.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "معاينة التاريخ",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Rounded.CalendarMonth,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.primary
                 )
-                Text(
-                    text = HijriDate.format(info),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "معاينة التاريخ",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = HijriDate.format(state.info),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            }
+            val occasion = state.occasion
+            if (occasion != null) {
+                Spacer(Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f))
                 )
+                Spacer(Modifier.height(10.dp))
+                // Small, quiet line under the date: how many days are left until the next occasion.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Rounded.HourglassEmpty,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = Occasions.label(occasion),
+                        modifier = Modifier.testTag("hijri_occasion"),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
             }
         }
     }
@@ -597,17 +655,18 @@ private fun HijriOffsetStepper(
     onIncrease: () -> Unit,
     onReset: () -> Unit
 ) {
-    Column(modifier = Modifier.padding(horizontal = 14.dp).padding(bottom = 8.dp)) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(
                     text = "تعديل اليوم يدويًا",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = when {
                         offset == 0 -> "مطابق لتقويم أم القرى"
@@ -630,7 +689,7 @@ private fun HijriOffsetStepper(
             )
             Text(
                 text = signedOffsetLabel(offset),
-                modifier = Modifier.widthIn(min = 44.dp).padding(horizontal = 4.dp),
+                modifier = Modifier.widthIn(min = 44.dp).padding(horizontal = 2.dp),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
@@ -643,10 +702,11 @@ private fun HijriOffsetStepper(
             )
         }
         if (offset != 0) {
+            Spacer(Modifier.height(2.dp))
             TextButton(
                 onClick = onReset,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp),
-                modifier = Modifier.height(34.dp)
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                modifier = Modifier.heightIn(min = 36.dp)
             ) {
                 Text("إعادة التعديل إلى الصفر", style = MaterialTheme.typography.labelMedium)
             }
@@ -670,7 +730,7 @@ private fun StepperButton(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(40.dp).alpha(if (enabled) 1f else 0.35f),
+        modifier = Modifier.size(46.dp).alpha(if (enabled) 1f else 0.35f),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHighest
     ) {
@@ -678,11 +738,90 @@ private fun StepperButton(
             Icon(
                 imageVector = icon,
                 contentDescription = description,
-                modifier = Modifier.size(19.dp),
+                modifier = Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.onSurface
             )
         }
     }
+}
+
+@Composable
+private fun SettingsSectionLabel(text: String, top: Dp = 18.dp) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(start = 6.dp, top = top, bottom = 2.dp),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary
+    )
+}
+
+@Composable
+private fun SettingsFootnote(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(horizontal = 6.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+    )
+}
+
+/** Nested, pill-shaped row for "وقت التذكير" so it reads as a sub-setting of its reminder. */
+@Composable
+private fun ReminderTimeRow(
+    timeLabel: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Schedule,
+                contentDescription = null,
+                modifier = Modifier.size(19.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "وقت التذكير",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = timeLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            RtlChevron()
+        }
+    }
+}
+
+/** The app is RTL-only: a plain left chevron is the intended "go to page" arrow. */
+@Suppress("DEPRECATION")
+@Composable
+private fun RtlChevron(tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Icon(
+        imageVector = Icons.Rounded.KeyboardArrowLeft,
+        contentDescription = null,
+        modifier = Modifier.size(22.dp),
+        tint = tint
+    )
 }
 
 @Composable
@@ -700,7 +839,8 @@ private fun SettingsSwitchRow(
         modifier = modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.45f)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SettingIcon(icon = icon)
@@ -719,7 +859,7 @@ private fun SettingsSwitchRow(
             )
         }
         if (checked != null && onCheckedChange != null) {
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(10.dp))
             Switch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
@@ -734,7 +874,6 @@ private fun SettingsSwitchRow(
     }
 }
 
-@Suppress("DEPRECATION") // The app is RTL-only: a plain left chevron is the intended "go to page" arrow.
 @Composable
 private fun SettingsNavigationRow(
     icon: ImageVector,
@@ -747,8 +886,9 @@ private fun SettingsNavigationRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 64.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SettingIcon(icon = icon, tint = tint)
@@ -767,13 +907,7 @@ private fun SettingsNavigationRow(
             )
         }
         Spacer(Modifier.width(8.dp))
-        // In RTL a "go to page" chevron points left, toward the reading direction.
-        Icon(
-            imageVector = Icons.Rounded.KeyboardArrowLeft,
-            contentDescription = null,
-            modifier = Modifier.size(22.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        RtlChevron()
     }
 }
 
@@ -797,7 +931,7 @@ private fun SettingsDivider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = 16.dp)
             .height(1.dp)
             .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f))
     )

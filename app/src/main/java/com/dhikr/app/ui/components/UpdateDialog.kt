@@ -23,13 +23,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dhikr.app.ui.theme.Tajawal
+import com.dhikr.app.update.UpdateChecker
 import com.dhikr.app.update.UpdateInfo
 import com.dhikr.app.update.UpdateState
 import com.dhikr.app.util.ArabicText
@@ -96,27 +98,38 @@ fun UpdateDialog(
             }
         }
 
-        if (info.notes.isNotBlank()) {
+        // Only the key highlights, each on a short line — the dialog stays a summary, never a wall of text.
+        val bullets = remember(info.notes) { UpdateChecker.summarizeNotes(info.notes) }
+        if (bullets.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Text(
                         text = "ما الجديد",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = info.notes.take(1400),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 12,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Spacer(Modifier.height(8.dp))
+                    bullets.forEachIndexed { index, bullet ->
+                        if (index > 0) Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.Top) {
+                            Text(
+                                text = "•",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = bullet,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
         }

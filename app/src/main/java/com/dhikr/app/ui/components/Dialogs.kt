@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -30,9 +33,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -41,8 +46,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,9 +58,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -448,7 +451,7 @@ fun TargetPickerDialog(
             title = "العدد المستهدف",
             subtitle = "اختر عددًا للوصول إليه، أو واصل الذكر دون هدف."
         )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(18.dp))
 
         if (onPickFromAdhkar != null) {
             Surface(
@@ -456,21 +459,26 @@ fun TargetPickerDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("target_pick_from_adhkar"),
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.MenuBook,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Spacer(Modifier.width(10.dp))
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                            contentDescription = null,
+                            modifier = Modifier.padding(8.dp).size(19.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "اختيار الهدف من الأذكار",
@@ -500,12 +508,49 @@ fun TargetPickerDialog(
             Spacer(Modifier.height(14.dp))
         }
 
-        Column(modifier = Modifier.selectableGroup()) {
-            TargetOptionRow("٣٣", choice == TargetChoice.T33) { choice = TargetChoice.T33 }
-            TargetOptionRow("١٠٠", choice == TargetChoice.T100) { choice = TargetChoice.T100 }
-            TargetOptionRow("١٬٠٠٠", choice == TargetChoice.T1000) { choice = TargetChoice.T1000 }
-            TargetOptionRow("بلا عدد مستهدف", choice == TargetChoice.NONE) { choice = TargetChoice.NONE }
-            TargetOptionRow("عدد مخصص", choice == TargetChoice.CUSTOM) { choice = TargetChoice.CUSTOM }
+        // Presets as four large, selectable tiles (2 × 2) so the target is one clear tap away.
+        Column(
+            modifier = Modifier.selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TargetPresetTile(
+                    label = "٣٣",
+                    caption = "عدد قصير",
+                    selected = choice == TargetChoice.T33,
+                    onClick = { choice = TargetChoice.T33 },
+                    modifier = Modifier.weight(1f).testTag("target_option_33")
+                )
+                TargetPresetTile(
+                    label = "١٠٠",
+                    caption = "عدد متوسط",
+                    selected = choice == TargetChoice.T100,
+                    onClick = { choice = TargetChoice.T100 },
+                    modifier = Modifier.weight(1f).testTag("target_option_100")
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TargetPresetTile(
+                    label = "١٬٠٠٠",
+                    caption = "عدد كبير",
+                    selected = choice == TargetChoice.T1000,
+                    onClick = { choice = TargetChoice.T1000 },
+                    modifier = Modifier.weight(1f).testTag("target_option_1000")
+                )
+                TargetPresetTile(
+                    label = "بلا عدد",
+                    caption = "بلا توقف",
+                    selected = choice == TargetChoice.NONE,
+                    onClick = { choice = TargetChoice.NONE },
+                    modifier = Modifier.weight(1f).testTag("target_option_none"),
+                    compactLabel = true
+                )
+            }
+            TargetCustomTile(
+                selected = choice == TargetChoice.CUSTOM,
+                onClick = { choice = TargetChoice.CUSTOM },
+                modifier = Modifier.testTag("target_option_custom")
+            )
         }
 
         AnimatedVisibility(
@@ -514,7 +559,7 @@ fun TargetPickerDialog(
             exit = fadeOut() + shrinkVertically()
         ) {
             Column {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 FormField(
                     value = ArabicText.toArabicDigits(customRaw),
                     onValueChange = { input ->
@@ -533,7 +578,7 @@ fun TargetPickerDialog(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(18.dp))
         Button(
             onClick = { onConfirm(resultingTarget) },
             modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -551,34 +596,170 @@ fun TargetPickerDialog(
     }
 }
 
+/** A large preset tile: the number in bold with a short caption and a check badge when selected. */
 @Composable
-private fun TargetOptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp)
+private fun TargetPresetTile(
+    label: String,
+    caption: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    compactLabel: Boolean = false
+) {
+    val shape = RoundedCornerShape(20.dp)
+    val container = if (selected) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.70f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val borderColor = if (selected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+    }
+    Box(
+        modifier = modifier
             .clip(shape)
-            .background(
-                if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f) else Color.Transparent,
-                shape
+            .background(container, shape)
+            .border(if (selected) 1.5.dp else 1.dp, borderColor, shape)
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .heightIn(min = 88.dp)
+            .padding(horizontal = 10.dp, vertical = 14.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = label,
+                style = (if (compactLabel) {
+                    MaterialTheme.typography.titleLarge
+                } else {
+                    MaterialTheme.typography.headlineSmall
+                }).copy(fontFamily = Tajawal, fontWeight = FontWeight.Bold),
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                maxLines = 1,
+                softWrap = false
             )
-            .selectable(selected = selected, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 2.dp),
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = caption,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.80f)
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                maxLines = 1
+            )
+        }
+        if (selected) {
+            Surface(
+                modifier = Modifier.align(Alignment.TopEnd),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = "محدد",
+                    modifier = Modifier.padding(3.dp).size(13.dp),
+                    tint = MaterialTheme.colorScheme.onPrimary
+                )
+            }
+        }
+    }
+}
+
+/** Full-width tile that reveals the custom-number field when selected. */
+@Composable
+private fun TargetCustomTile(
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(20.dp)
+    val container = if (selected) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.70f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val borderColor = if (selected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(container, shape)
+            .border(if (selected) 1.5.dp else 1.dp, borderColor, shape)
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(
-            selected = selected,
-            onClick = null,
-            colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.primary)
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-            ),
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Tune,
+                contentDescription = null,
+                modifier = Modifier.padding(8.dp).size(19.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "عدد مخصص",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                }
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "اكتب العدد الذي تريده",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.80f)
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        // Radio-style indicator: hollow ring when idle, filled dot when selected.
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .border(
+                    width = 2.dp,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
+                    },
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .size(11.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                )
+            }
+        }
     }
 }
 

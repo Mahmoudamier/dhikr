@@ -52,17 +52,18 @@ class Haptics(context: Context) {
         val v = vibrator ?: return
         try {
             if (!v.hasVibrator()) return
+            // Longer, fuller pulses than 1.1.2 so the goal is unmistakable even inside a case.
             val first = when (strength) {
-                VibrationStrength.LIGHT -> 26L
-                VibrationStrength.MEDIUM -> 38L
-                VibrationStrength.STRONG -> 54L
+                VibrationStrength.LIGHT -> 32L
+                VibrationStrength.MEDIUM -> 46L
+                VibrationStrength.STRONG -> 66L
             }
-            val gap = 70L
-            val second = first + 16L
+            val gap = 80L
+            val second = first + 18L
             val timings = longArrayOf(0L, first, gap, second)
             if (v.hasAmplitudeControl()) {
                 val base = strength.amplitude
-                val amplitudes = intArrayOf(0, base, 0, min(255, base + 45))
+                val amplitudes = intArrayOf(0, base, 0, min(255, base + 55))
                 v.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
             } else {
                 v.vibrate(VibrationEffect.createWaveform(timings, -1))

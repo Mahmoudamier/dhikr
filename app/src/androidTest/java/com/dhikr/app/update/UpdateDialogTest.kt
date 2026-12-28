@@ -173,6 +173,22 @@ class UpdateDialogTest {
     }
 
     @Test
+    fun longReleaseNotesAreReducedToFiveShortHighlights() {
+        val longInfo = info.copy(
+            notes = (1..7).joinToString("\n") { "• الميزة رقم $it في هذا الإصدار" }
+        )
+        setDialog(state = UpdateState.Available(longInfo))
+
+        compose.onNodeWithText("ما الجديد").assertIsDisplayed()
+        compose.onNodeWithText("الميزة رقم 1 في هذا الإصدار").assertIsDisplayed()
+        compose.onNodeWithText("الميزة رقم 5 في هذا الإصدار").assertIsDisplayed()
+        compose.onNodeWithText("الميزة رقم 6 في هذا الإصدار").assertDoesNotExist()
+        compose.onNodeWithText("الميزة رقم 7 في هذا الإصدار").assertDoesNotExist()
+        // The bullet is drawn separately, so the raw "• " prefix is no longer part of the line.
+        compose.onNodeWithText("• الميزة رقم 1 في هذا الإصدار").assertDoesNotExist()
+    }
+
+    @Test
     fun updateInfoCarriesEveryFieldFromTheRelease() {
         assertEquals("1.2.0", info.version)
         assertEquals("v1.2.0", info.tag)

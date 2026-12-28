@@ -168,4 +168,51 @@ class UpdateCheckerTest {
         val result = UpdateChecker.parseRelease(json, "1.0.2") as UpdateResult.Available
         assertEquals("جديد", result.info.notes)
     }
+
+    @Test
+    fun summaryKeepsOnlyShortHighlightsAndDropsHeadingsAndBullets() {
+        val raw = """
+            ## ذِكْر ٢.٠.٠
+
+            - أول ميزة
+            * ثاني ميزة
+            • ثالث ميزة
+            1. رابع ميزة
+            - خامس ميزة
+            - سادس ميزة يجب ألا تظهر
+
+            **سابع ميزة**
+        """.trimIndent()
+
+        val summary = UpdateChecker.summarizeNotes(raw)
+
+        assertEquals(listOf("أول ميزة", "ثاني ميزة", "ثالث ميزة", "رابع ميزة", "خامس ميزة"), summary)
+    }
+
+    @Test
+    fun summaryShortensLongLinesAtAWordBoundaryWithEllipsis() {
+        val longLine = "هذه جملة طويلة جدًا عن ميزة جديدة في التطبيق لا يحتاج المستخدم إلى قراءتها كاملة في نافذة التحديث"
+        val summary = UpdateChecker.summarizeNotes("• $longLine", maxBullets = 5, maxCharsPerBullet = 40)
+
+        assertEquals(1, summary.size)
+        val line = summary.single()
+        assertTrue("line was: $line", line.length <= 40)
+        assertTrue(line.endsWith("…"))
+        assertFalse("must not cut in the middle of a word", line.contains("التطب…"))
+        // The shortened line must be a prefix of the original text (minus the ellipsis).
+        assertTrue(longLine.startsWith(line.removeSuffix("…")))
+    }
+
+    @Test
+    fun summaryIsEmptyWhenThereIsNothingToShow() {
+        assertTrue(UpdateChecker.summarizeNotes("").isEmpty())
+        assertTrue(UpdateChecker.summarizeNotes("   \n\n  ").isEmpty())
+        assertTrue(UpdateChecker.summarizeNotes("## عنوان فقط\n### عنوان فرعي").isEmpty())
+    }
+
+    @Test
+    fun summaryTurnsAPlainParagraphIntoOneShortLine() {
+        val summary = UpdateChecker.summarizeNotes("تحسينات في الأداء والاستقرار.")
+        assertEquals(listOf("تحسينات في الأداء والاستقرار."), summary)
+    }
 }

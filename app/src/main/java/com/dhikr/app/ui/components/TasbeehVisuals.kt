@@ -29,6 +29,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -68,6 +69,10 @@ internal fun countColorFor(theme: TasbeehTheme, isDark: Boolean): Color = when (
     TasbeehTheme.GLASS -> if (isDark) Color(0xFFFFFFFF) else Color(0xFF11352B)
     TasbeehTheme.LUXE -> if (isDark) Color(0xFFF7DDA3) else Color(0xFFF2D28F)
     TasbeehTheme.BEADS -> if (isDark) Color(0xFFF4EFE3) else Color(0xFF1B3A2F)
+    TasbeehTheme.NIGHT -> Color(0xFFF7F1E3)
+    TasbeehTheme.ROSE -> if (isDark) Color(0xFFFFE6EC) else Color(0xFF5A2433)
+    TasbeehTheme.SEA -> if (isDark) Color(0xFFE8F8FB) else Color(0xFF0F3B47)
+    TasbeehTheme.SAND -> if (isDark) Color(0xFFF7E9D2) else Color(0xFF4A3420)
 }
 
 internal fun ornamentColorFor(theme: TasbeehTheme, isDark: Boolean): Color = when (theme) {
@@ -77,6 +82,10 @@ internal fun ornamentColorFor(theme: TasbeehTheme, isDark: Boolean): Color = whe
     TasbeehTheme.GLASS -> countColorFor(theme, isDark).copy(alpha = 0.65f)
     TasbeehTheme.LUXE -> if (isDark) Color(0xFFF2D28F) else Color(0xFFF0CF8C)
     TasbeehTheme.BEADS -> if (isDark) Color(0xFFF3C983) else Color(0xFFB5803E)
+    TasbeehTheme.NIGHT -> Color(0xFFE9CF96)
+    TasbeehTheme.ROSE -> if (isDark) Color(0xFFF3B7C4) else Color(0xFFB9657C)
+    TasbeehTheme.SEA -> if (isDark) Color(0xFF86D8E6) else Color(0xFF2A8FA3)
+    TasbeehTheme.SAND -> if (isDark) Color(0xFFDFAE6B) else Color(0xFFA9743A)
 }
 
 /**
@@ -100,6 +109,10 @@ internal fun countSizeFactor(theme: TasbeehTheme, digits: Int): Float {
         TasbeehTheme.GLASS -> 0.92f
         TasbeehTheme.LUXE -> 0.88f
         TasbeehTheme.BEADS -> 0.93f
+        TasbeehTheme.NIGHT -> 0.96f
+        TasbeehTheme.ROSE -> 0.98f
+        TasbeehTheme.SEA -> 0.94f
+        TasbeehTheme.SAND -> 0.97f
     }
     return baseFactor * themeFactor
 }
@@ -304,6 +317,10 @@ internal fun DrawScope.drawTasbeeh(
         TasbeehTheme.GLASS -> drawGlass(c, r, progress, hasTarget, isDark)
         TasbeehTheme.LUXE -> drawLuxe(c, r, progress, hasTarget, goalReached, isDark)
         TasbeehTheme.BEADS -> drawBeads(c, r, progress, hasTarget, count, isDark)
+        TasbeehTheme.NIGHT -> drawNight(c, r, progress, hasTarget, isDark)
+        TasbeehTheme.ROSE -> drawRose(c, r, progress, hasTarget, goalReached, isDark)
+        TasbeehTheme.SEA -> drawSea(c, r, progress, hasTarget, goalReached, isDark)
+        TasbeehTheme.SAND -> drawSand(c, r, progress, hasTarget, goalReached, isDark)
     }
 }
 
@@ -837,6 +854,349 @@ private fun DrawScope.drawBead(pos: Offset, radius: Float, lit: Boolean, isDark:
         radius = radius * 0.22f,
         center = Offset(pos.x - radius * 0.34f, pos.y - radius * 0.36f)
     )
+}
+
+// ── 1.3.0 themes: ليلي، ورد، بحري، رملي ─────────────────────────────────────────────────────────
+
+/** Deep night-sky disc with a crescent and a few gold stars; reads the same in light and dark. */
+private fun DrawScope.drawNight(c: Offset, r: Float, progress: Float, hasTarget: Boolean, isDark: Boolean) {
+    val skyTop = if (isDark) Color(0xFF2C3C70) else Color(0xFF3F5288)
+    val skyBottom = if (isDark) Color(0xFF0A112E) else Color(0xFF141F47)
+    val silver = Color(0xFFBFD3F2)
+    val moon = if (isDark) Color(0xFFF6DDA4) else Color(0xFFF2D8A0)
+    val star = Color(0xFFF3F6FF)
+
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(silver.copy(alpha = if (isDark) 0.20f else 0.16f), Color.Transparent),
+            center = c,
+            radius = r * 0.98f
+        ),
+        radius = r * 0.98f,
+        center = c
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(skyTop, skyBottom),
+            center = Offset(c.x - r * 0.25f, c.y - r * 0.30f),
+            radius = r * 1.25f
+        ),
+        radius = r * 0.80f,
+        center = c
+    )
+    // Faint glow near the bottom edge, like distant city lights on the horizon.
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xFF6E86C9).copy(alpha = 0.22f), Color.Transparent),
+            center = Offset(c.x, c.y + r * 0.58f),
+            radius = r * 0.55f
+        ),
+        radius = r * 0.55f,
+        center = Offset(c.x, c.y + r * 0.58f)
+    )
+
+    // Crescent at the top of the disc with a small star beside it.
+    drawCrescent(
+        center = Offset(c.x, c.y - r * 0.555f),
+        radius = r * 0.085f,
+        color = moon,
+        cutOffset = Offset(r * 0.040f, -r * 0.012f)
+    )
+    drawSparkle(Offset(c.x + r * 0.15f, c.y - r * 0.56f), r * 0.020f, moon.copy(alpha = 0.90f))
+
+    // Small stars in the upper and lower arcs, kept clear of the count.
+    drawSparkle(Offset(c.x - r * 0.40f, c.y - r * 0.38f), r * 0.020f, star.copy(alpha = 0.90f))
+    drawSparkle(Offset(c.x + r * 0.44f, c.y - r * 0.34f), r * 0.016f, star.copy(alpha = 0.80f))
+    drawSparkle(Offset(c.x - r * 0.18f, c.y - r * 0.66f), r * 0.014f, star.copy(alpha = 0.75f))
+    drawSparkle(Offset(c.x + r * 0.30f, c.y + r * 0.52f), r * 0.018f, star.copy(alpha = 0.80f))
+    drawSparkle(Offset(c.x - r * 0.36f, c.y + r * 0.48f), r * 0.014f, star.copy(alpha = 0.70f))
+
+    drawCircle(silver.copy(alpha = 0.55f), radius = r * 0.80f, center = c, style = Stroke(r * 0.012f))
+    drawCircle(Color.White.copy(alpha = 0.06f), radius = r * 0.735f, center = c, style = Stroke(r * 0.006f))
+
+    drawRingProgress(
+        center = c,
+        radius = r * 0.905f,
+        stroke = r * 0.030f,
+        progress = progress,
+        track = silver.copy(alpha = 0.20f),
+        fill = moon,
+        hasTarget = hasTarget
+    )
+    drawSparkle(Offset(c.x, c.y - r * 0.905f), r * 0.040f, moon)
+}
+
+/** Soft rose medallion with petal dots and a tiny blossom; warm in light mode, velvet in dark. */
+private fun DrawScope.drawRose(
+    c: Offset,
+    r: Float,
+    progress: Float,
+    hasTarget: Boolean,
+    goalReached: Boolean,
+    isDark: Boolean
+) {
+    val accent = if (isDark) Color(0xFFE8A7B6) else Color(0xFFD07C92)
+    val deepAccent = if (isDark) Color(0xFFF3B7C4) else Color(0xFFB9657C)
+    val gold = if (isDark) Color(0xFFF0D394) else Color(0xFFC79A4E)
+    val top = if (isDark) Color(0xFF4A2637) else Color(0xFFFFF4F4)
+    val bottom = if (isDark) Color(0xFF1E0E16) else Color(0xFFF2CBD3)
+
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(accent.copy(alpha = if (isDark) 0.20f else 0.16f), Color.Transparent),
+            center = c,
+            radius = r * 0.98f
+        ),
+        radius = r * 0.98f,
+        center = c
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(top, bottom),
+            center = Offset(c.x - r * 0.25f, c.y - r * 0.30f),
+            radius = r * 1.25f
+        ),
+        radius = r * 0.80f,
+        center = c
+    )
+    drawCircle(
+        color = Color.White.copy(alpha = if (isDark) 0.05f else 0.35f),
+        radius = r * 0.70f,
+        center = c,
+        style = Stroke(r * 0.008f)
+    )
+    drawCircle(accent.copy(alpha = 0.90f), radius = r * 0.80f, center = c, style = Stroke(r * 0.014f))
+
+    // Petal dots between the rim and the progress ring.
+    val petals = 16
+    for (i in 0 until petals) {
+        val angle = Math.toRadians(i * 360.0 / petals)
+        val pos = Offset(c.x + (cos(angle) * r * 0.862f).toFloat(), c.y + (sin(angle) * r * 0.862f).toFloat())
+        val large = i % 2 == 0
+        drawCircle(
+            color = accent.copy(alpha = if (large) 0.80f else 0.40f),
+            radius = r * (if (large) 0.010f else 0.006f),
+            center = pos
+        )
+    }
+
+    // Tiny five-petal blossom at the bottom of the disc.
+    val blossom = Offset(c.x, c.y + r * 0.54f)
+    for (i in 0 until 5) {
+        val angle = Math.toRadians(-90.0 + i * 72.0)
+        val petal = Offset(
+            blossom.x + (cos(angle) * r * 0.045f).toFloat(),
+            blossom.y + (sin(angle) * r * 0.045f).toFloat()
+        )
+        drawCircle(deepAccent.copy(alpha = 0.55f), radius = r * 0.034f, center = petal)
+    }
+    drawCircle(gold, radius = r * 0.020f, center = blossom)
+
+    drawRingProgress(
+        center = c,
+        radius = r * 0.905f,
+        stroke = r * 0.028f,
+        progress = progress,
+        track = accent.copy(alpha = 0.20f),
+        fill = if (goalReached) gold else deepAccent,
+        hasTarget = hasTarget
+    )
+    drawCircle(
+        color = if (goalReached) gold else deepAccent,
+        radius = r * 0.028f,
+        center = Offset(c.x, c.y - r * 0.905f)
+    )
+}
+
+/** Calm sea medallion: a soft aqua disc with three gentle waves and a few bubbles. */
+private fun DrawScope.drawSea(
+    c: Offset,
+    r: Float,
+    progress: Float,
+    hasTarget: Boolean,
+    goalReached: Boolean,
+    isDark: Boolean
+) {
+    val accent = if (isDark) Color(0xFF6FC5D6) else Color(0xFF2A8FA3)
+    val accentSoft = if (isDark) Color(0xFF86D8E6) else Color(0xFF4FA9BC)
+    val gold = if (isDark) Color(0xFFF0D394) else Color(0xFFC79A4E)
+    val top = if (isDark) Color(0xFF15485A) else Color(0xFFEAF8FA)
+    val bottom = if (isDark) Color(0xFF061C25) else Color(0xFFA6D7E2)
+
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(accent.copy(alpha = if (isDark) 0.20f else 0.14f), Color.Transparent),
+            center = c,
+            radius = r * 0.98f
+        ),
+        radius = r * 0.98f,
+        center = c
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(top, bottom),
+            center = Offset(c.x - r * 0.25f, c.y - r * 0.30f),
+            radius = r * 1.25f
+        ),
+        radius = r * 0.80f,
+        center = c
+    )
+
+    // Gentle waves across the lower part of the disc, clipped to the disc edge.
+    val disc = Path().apply {
+        addOval(Rect(c.x - r * 0.80f, c.y - r * 0.80f, c.x + r * 0.80f, c.y + r * 0.80f))
+    }
+    clipPath(disc) {
+        for (k in 0 until 3) {
+            val y = c.y + r * (0.42f + k * 0.115f)
+            val amp = r * 0.042f
+            val half = r * 0.25f
+            val wave = Path().apply {
+                moveTo(c.x - r * 0.85f, y)
+                var x = c.x - r * 0.85f
+                var up = true
+                while (x < c.x + r * 0.85f) {
+                    quadraticTo(x + half / 2f, y + if (up) -amp else amp, x + half, y)
+                    x += half
+                    up = !up
+                }
+            }
+            drawPath(
+                path = wave,
+                color = accentSoft.copy(alpha = 0.50f - k * 0.13f),
+                style = Stroke(r * 0.016f, cap = StrokeCap.Round)
+            )
+        }
+    }
+
+    // Bubbles near the top.
+    drawCircle(
+        color = accent.copy(alpha = 0.45f),
+        radius = r * 0.026f,
+        center = Offset(c.x + r * 0.40f, c.y - r * 0.50f),
+        style = Stroke(r * 0.010f)
+    )
+    drawCircle(accent.copy(alpha = 0.55f), radius = r * 0.016f, center = Offset(c.x + r * 0.54f, c.y - r * 0.36f))
+    drawCircle(accent.copy(alpha = 0.40f), radius = r * 0.014f, center = Offset(c.x - r * 0.46f, c.y - r * 0.44f))
+
+    drawCircle(accent.copy(alpha = 0.85f), radius = r * 0.80f, center = c, style = Stroke(r * 0.014f))
+
+    drawRingProgress(
+        center = c,
+        radius = r * 0.905f,
+        stroke = r * 0.028f,
+        progress = progress,
+        track = accent.copy(alpha = 0.18f),
+        fill = if (goalReached) gold else accent,
+        hasTarget = hasTarget
+    )
+    // Top marker: a small bubble.
+    drawCircle(
+        color = if (goalReached) gold else accent,
+        radius = r * 0.034f,
+        center = Offset(c.x, c.y - r * 0.905f)
+    )
+    drawCircle(
+        color = top.copy(alpha = 0.85f),
+        radius = r * 0.013f,
+        center = Offset(c.x - r * 0.010f, c.y - r * 0.915f)
+    )
+}
+
+/** Warm sand disc with a dotted ring and four terracotta diamonds on the rim. */
+private fun DrawScope.drawSand(
+    c: Offset,
+    r: Float,
+    progress: Float,
+    hasTarget: Boolean,
+    goalReached: Boolean,
+    isDark: Boolean
+) {
+    val terracotta = if (isDark) Color(0xFFC99A62) else Color(0xFFB07A45)
+    val terracottaSoft = if (isDark) Color(0xFFDFAE6B) else Color(0xFFC9955C)
+    val gold = if (isDark) Color(0xFFF6DDA4) else Color(0xFFD9A45B)
+    val top = if (isDark) Color(0xFF34281B) else Color(0xFFFDF6E7)
+    val bottom = if (isDark) Color(0xFF18110A) else Color(0xFFE7D1AB)
+
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(terracottaSoft.copy(alpha = if (isDark) 0.18f else 0.16f), Color.Transparent),
+            center = c,
+            radius = r * 0.98f
+        ),
+        radius = r * 0.98f,
+        center = c
+    )
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(top, bottom),
+            center = Offset(c.x - r * 0.25f, c.y - r * 0.30f),
+            radius = r * 1.25f
+        ),
+        radius = r * 0.80f,
+        center = c
+    )
+    drawCircle(terracotta.copy(alpha = 0.32f), radius = r * 0.735f, center = c, style = Stroke(r * 0.007f))
+
+    // Dotted ring between the rim and the progress ring.
+    val dots = 44
+    for (i in 0 until dots) {
+        val angle = Math.toRadians(i * 360.0 / dots)
+        val pos = Offset(c.x + (cos(angle) * r * 0.862f).toFloat(), c.y + (sin(angle) * r * 0.862f).toFloat())
+        drawCircle(terracotta.copy(alpha = 0.55f), radius = r * 0.0065f, center = pos)
+    }
+    drawCircle(terracotta.copy(alpha = 0.90f), radius = r * 0.80f, center = c, style = Stroke(r * 0.014f))
+
+    // Cardinal diamonds sitting on the rim (top one doubles as the start marker).
+    for (i in 0 until 4) {
+        val angle = Math.toRadians(90.0 + i * 90.0)
+        val pos = Offset(c.x + (cos(angle) * r * 0.80f).toFloat(), c.y + (sin(angle) * r * 0.80f).toFloat())
+        drawDiamond(pos, r * 0.030f, terracottaSoft)
+        drawDiamond(pos, r * 0.013f, bottom.copy(alpha = 0.65f))
+    }
+
+    drawRingProgress(
+        center = c,
+        radius = r * 0.905f,
+        stroke = r * 0.028f,
+        progress = progress,
+        track = terracotta.copy(alpha = 0.18f),
+        fill = if (goalReached) gold else terracotta,
+        hasTarget = hasTarget
+    )
+}
+
+/** A small four-point sparkle used by the night theme. */
+private fun DrawScope.drawSparkle(center: Offset, size: Float, color: Color) {
+    drawCircle(color, radius = size * 0.34f, center = center)
+    drawLine(
+        color = color,
+        start = Offset(center.x - size, center.y),
+        end = Offset(center.x + size, center.y),
+        strokeWidth = size * 0.30f,
+        cap = StrokeCap.Round
+    )
+    drawLine(
+        color = color,
+        start = Offset(center.x, center.y - size),
+        end = Offset(center.x, center.y + size),
+        strokeWidth = size * 0.30f,
+        cap = StrokeCap.Round
+    )
+}
+
+/** A true crescent: a full disc minus an offset copy of itself. */
+private fun DrawScope.drawCrescent(center: Offset, radius: Float, color: Color, cutOffset: Offset) {
+    val full = Path().apply {
+        addOval(Rect(center.x - radius, center.y - radius, center.x + radius, center.y + radius))
+    }
+    val cutCenter = Offset(center.x + cutOffset.x, center.y + cutOffset.y)
+    val cutRadius = radius * 0.84f
+    val cut = Path().apply {
+        addOval(Rect(cutCenter.x - cutRadius, cutCenter.y - cutRadius, cutCenter.x + cutRadius, cutCenter.y + cutRadius))
+    }
+    val crescent = Path().apply { op(full, cut, PathOperation.Difference) }
+    drawPath(crescent, color)
 }
 
 private fun DrawScope.drawRingProgress(

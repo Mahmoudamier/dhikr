@@ -90,7 +90,7 @@ fun ThemesScreen(
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    text = "ستة أشكال لمسبحتك. اضغط على أي ثيم لمعاينته قبل اعتماده، ويمكنك تغييره في أي وقت.",
+                    text = "اختر شكل مسبحتك. اضغط على أي ثيم لمعاينته قبل اعتماده، ويمكنك تغييره في أي وقت.",
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -345,6 +345,18 @@ private fun themePreviewBackground(theme: TasbeehTheme, isDark: Boolean): Brush 
 
         TasbeehTheme.BEADS -> if (isDark) listOf(Color(0xFF0F1D18), Color(0xFF16261F))
         else listOf(Color(0xFFF6F0E5), Color(0xFFEDE3CF))
+
+        TasbeehTheme.NIGHT -> if (isDark) listOf(Color(0xFF0B1226), Color(0xFF141E3C))
+        else listOf(Color(0xFFDDE4F2), Color(0xFFF4EFE2))
+
+        TasbeehTheme.ROSE -> if (isDark) listOf(Color(0xFF2A121C), Color(0xFF3A1B28))
+        else listOf(Color(0xFFFBEAEE), Color(0xFFF9F1E6))
+
+        TasbeehTheme.SEA -> if (isDark) listOf(Color(0xFF081E26), Color(0xFF0D2E39))
+        else listOf(Color(0xFFDFF1F4), Color(0xFFF2F6EF))
+
+        TasbeehTheme.SAND -> if (isDark) listOf(Color(0xFF1C1610), Color(0xFF2A2118))
+        else listOf(Color(0xFFF7EDDA), Color(0xFFF1E2C8))
     }
     return Brush.linearGradient(colors)
 }
