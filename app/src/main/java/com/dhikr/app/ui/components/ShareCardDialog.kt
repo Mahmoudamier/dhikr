@@ -96,7 +96,7 @@ fun ShareCardDialog(
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(ShareCardRenderer.WIDTH.toFloat() / ShareCardRenderer.HEIGHT.toFloat())
+                .aspectRatio(bitmap.width.toFloat() / bitmap.height.toFloat())
                 .clip(RoundedCornerShape(22.dp))
         )
 
