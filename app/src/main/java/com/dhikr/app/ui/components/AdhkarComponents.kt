@@ -3,7 +3,9 @@ package com.dhikr.app.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,11 +14,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
@@ -25,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,12 +43,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.dhikr.app.data.AdhkarCatalog
 import com.dhikr.app.data.AdhkarGoal
 import com.dhikr.app.data.AdhkarItem
 import com.dhikr.app.data.AdhkarPeriod
 import com.dhikr.app.data.countOptionLabel
-import com.dhikr.app.util.ArabicText
 
 /** Pill switcher between أذكار الصباح and أذكار المساء, shared by the page and the goal picker. */
 @Composable
@@ -78,7 +86,7 @@ fun PeriodSwitcher(
                     onClick = { onSelect(period) },
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 46.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("period_${period.key}"),
                     shape = RoundedCornerShape(50),
                     color = container,
@@ -117,6 +125,9 @@ fun PeriodSwitcher(
 /**
  * Lets the user pick any adhkar (morning or evening, with its count) as the goal of the counter.
  * Multi-count adhkar such as at-tahleel appear once per allowed count.
+ *
+ * The heading and the period switcher stay fixed while only the list scrolls, so the cancel action
+ * is always visible and the dialog never grows taller than the space above the navigation bar.
  */
 @Composable
 fun AdhkarGoalPickerDialog(
@@ -126,40 +137,78 @@ fun AdhkarGoalPickerDialog(
     onSelect: (AdhkarGoal) -> Unit
 ) {
     var period by rememberSaveable { mutableStateOf(AdhkarPeriod.MORNING) }
+    val listState = rememberLazyListState()
+    // Switching the wird starts its list from the first dhikr instead of a shared scroll offset.
+    LaunchedEffect(period) { listState.scrollToItem(0) }
 
-    AppDialog(onDismissRequest = onDismiss) {
-        DialogHeading(
-            icon = Icons.AutoMirrored.Rounded.MenuBook,
-            title = "هدف من الأذكار",
-            subtitle = "اختر ذكرًا ليكون هدف المسبحة؛ سيُضبط العدد المستهدف تلقائيًا."
-        )
-        Spacer(Modifier.height(14.dp))
-        PeriodSwitcher(selected = period, onSelect = { period = it })
-        Spacer(Modifier.height(10.dp))
+    val goals = AdhkarCatalog.items(period).flatMap { item ->
+        item.counts.map { count -> AdhkarGoal(item, count) }
+    }
 
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            AdhkarCatalog.items(period).forEach { item ->
-                item.counts.forEach { count ->
-                    GoalRow(
-                        item = item,
-                        count = count,
-                        selected = linkedId == item.id && linkedTarget == count,
-                        onClick = { onSelect(AdhkarGoal(item, count)) }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        // The dialog window spans the whole screen in edge-to-edge mode, so the sheet is capped to
+        // most of that height and centred: the list scrolls inside it and "إلغاء" always stays on
+        // screen, clear of the navigation bar and the status bar.
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            val maxSheetHeight = maxHeight * 0.86f
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 500.dp)
+                    .heightIn(max = maxSheetHeight),
+                shape = RoundedCornerShape(30.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shadowElevation = 16.dp
+            ) {
+                Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp)) {
+                    DialogHeading(
+                        icon = Icons.AutoMirrored.Rounded.MenuBook,
+                        title = "هدف من الأذكار",
+                        subtitle = "اختر ذكرًا؛ سيُضبط العدد المستهدف تلقائيًا."
                     )
+                    Spacer(Modifier.height(14.dp))
+                    PeriodSwitcher(selected = period, onSelect = { period = it })
+                    Spacer(Modifier.height(12.dp))
+
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .testTag("goal_list"),
+                        contentPadding = PaddingValues(vertical = 2.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        items(items = goals, key = { "${it.item.id}_${it.count}" }) { goal ->
+                            GoalRow(
+                                item = goal.item,
+                                count = goal.count,
+                                selected = linkedId == goal.item.id && linkedTarget == goal.count,
+                                onClick = { onSelect(goal) }
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "إلغاء",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
                 }
             }
-        }
-
-        Spacer(Modifier.height(8.dp))
-        TextButton(
-            onClick = onDismiss,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = "إلغاء",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelLarge
-            )
         }
     }
 }
@@ -185,7 +234,7 @@ private fun GoalRow(
         color = container
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -221,7 +270,3 @@ private fun GoalRow(
         }
     }
 }
-
-/** "٣ من ٣" style summary for an adhkar goal. */
-fun adhkarProgressLabel(count: Int, target: Int?): String =
-    if (target != null && target > 0) ArabicText.formatProgress(count, target) else ArabicText.formatNumber(count)

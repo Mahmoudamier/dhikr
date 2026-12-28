@@ -63,6 +63,11 @@ class AdhkarScreenTest {
         composeRule.waitForIdle()
     }
 
+    private fun scrollGoalTo(tag: String) {
+        composeRule.onNodeWithTag("goal_list").performScrollToNode(hasTestTag(tag))
+        composeRule.waitForIdle()
+    }
+
     @Test
     fun adhkarPageShowsMorningWardAndSwitchesToEvening() {
         openAdhkar()
@@ -141,8 +146,8 @@ class AdhkarScreenTest {
         composeRule.onNodeWithTag("target_pick_from_adhkar").performClick()
 
         waitForText("هدف من الأذكار")
-        waitForTag("goal_row_morning:5_3")
-        composeRule.onNodeWithTag("goal_row_morning:5_3").performScrollTo().performClick()
+        scrollGoalTo("goal_row_morning:5_3")
+        composeRule.onNodeWithTag("goal_row_morning:5_3").performClick()
 
         waitForTag("linked_dhikr_card")
         waitForText("دعاء الحفظ")
@@ -162,8 +167,8 @@ class AdhkarScreenTest {
         waitForText("هدف من الأذكار")
 
         composeRule.onNodeWithTag("period_evening").performClick()
-        waitForTag("goal_row_evening:12_100")
-        composeRule.onNodeWithTag("goal_row_evening:12_100").performScrollTo().performClick()
+        scrollGoalTo("goal_row_evening:12_100")
+        composeRule.onNodeWithTag("goal_row_evening:12_100").performClick()
 
         waitForTag("linked_dhikr_card")
         waitForText("التسبيح")
@@ -192,6 +197,29 @@ class AdhkarScreenTest {
         waitForText("تم الهدف")
         assertEquals(3, app.graph.repository.active.value.count)
         assertEquals("morning:5", app.graph.repository.active.value.dhikrId)
+    }
+
+    @Test
+    fun shortLinkedDhikrHidesExpandToggleAndLongOneShowsIt() {
+        runBlocking {
+            app.graph.repository.applyDhikrGoal("morning:5", "دعاء الحفظ", "أذكار الصباح", 3)
+        }
+        waitForTag("linked_dhikr_card")
+        composeRule.waitForIdle()
+        // دعاء الحفظ fits in three lines, so offering "عرض النص كاملًا" would be a dead control.
+        assertTrue(
+            composeRule.onAllNodes(hasTestTag("linked_dhikr_toggle")).fetchSemanticsNodes().isEmpty()
+        )
+
+        // A long dhikr such as سيد الاستغفار is clipped and must offer the expand toggle.
+        runBlocking {
+            app.graph.repository.applyDhikrGoal("morning:10", "سيد الاستغفار", "أذكار الصباح", 1)
+        }
+        waitForTag("linked_dhikr_toggle")
+        composeRule.onNodeWithTag("linked_dhikr_toggle").performClick()
+        waitForText("طيّ النص")
+        composeRule.onNodeWithTag("linked_dhikr_toggle").performClick()
+        waitForText("عرض النص كاملًا")
     }
 
     @Test

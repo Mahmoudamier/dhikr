@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -86,6 +87,7 @@ import com.dhikr.app.data.AdhkarCatalog
 import com.dhikr.app.data.AdhkarGoal
 import com.dhikr.app.data.AdhkarItem
 import com.dhikr.app.data.AppSettings
+import com.dhikr.app.data.countOptionLabel
 import com.dhikr.app.data.goalReached
 import com.dhikr.app.data.hasTarget
 import com.dhikr.app.data.progressFraction
@@ -99,6 +101,7 @@ import com.dhikr.app.ui.components.ShareCardDialog
 import com.dhikr.app.ui.components.TargetPickerDialog
 import com.dhikr.app.ui.components.TasbeehTapArea
 import com.dhikr.app.ui.theme.Amiri
+import com.dhikr.app.ui.theme.Tajawal
 import com.dhikr.app.util.ArabicText
 import com.dhikr.app.util.HijriDate
 import kotlinx.coroutines.delay
@@ -260,7 +263,7 @@ fun HomeScreen(
                         expanded = dhikrExpanded,
                         onToggle = { dhikrExpanded = !dhikrExpanded }
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                 }
 
                 // The entire remaining area counts on tap, not only the circle.
@@ -781,9 +784,10 @@ private fun HomeActionButton(
 }
 
 /**
- * Shown on the home screen while the counter is linked to one of the adhkar. The text is collapsed
- * to three lines by default and expands in place; while expanded the home column scrolls so the
- * full text stays readable.
+ * Shown on the home screen while the counter is linked to one of the adhkar. Same card language as
+ * the rest of the app (26dp corners, active primary border); the text is collapsed to three lines
+ * and only offers "عرض النص كاملًا" when it is actually clipped. While expanded the home column
+ * scrolls so the full text stays readable.
  */
 @Composable
 private fun LinkedDhikrCard(
@@ -793,21 +797,38 @@ private fun LinkedDhikrCard(
     onToggle: () -> Unit
 ) {
     val reached = active.goalReached()
-    val longText = item.text.length > 90
+    // For multi-count adhkar (e.g. at-tahleel: 10 or 100) show the count that is actually linked
+    // instead of the generic "١٠ مرات أو ١٠٠ مرة" label.
+    val countText = if (item.counts.size > 1) {
+        countOptionLabel(active.target ?: item.defaultCount)
+    } else {
+        item.countLabel
+    }
+    // Measured from the collapsed layout so short adhkar (which already fit in three lines) do not
+    // show a pointless expand toggle.
+    var textClipped by remember(item.id) { mutableStateOf(false) }
+    val showToggle = textClipped || expanded
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("linked_dhikr_card"),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.75f))
     ) {
-        Column(modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 6.dp)) {
+        Column(
+            modifier = Modifier.padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = 14.dp,
+                bottom = if (showToggle) 6.dp else 14.dp
+            )
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
-                    shape = RoundedCornerShape(50),
+                    shape = CircleShape,
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(32.dp)
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Icon(
@@ -824,67 +845,43 @@ private fun LinkedDhikrCard(
                         text = item.title,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(Modifier.height(1.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
-                        text = "${item.period.title} • ${item.countLabel}",
+                        text = "${item.period.title} • $countText",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(Modifier.width(8.dp))
                 if (reached) {
-                    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CheckCircle,
-                                contentDescription = null,
-                                modifier = Modifier.size(13.dp),
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = "تم الهدف",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        }
-                    }
-                } else if (active.hasTarget()) {
-                    val target = active.target ?: 0
-                    Text(
-                        text = ArabicText.formatProgress(minOf(active.count, target), target),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Spacer(Modifier.width(8.dp))
+                    LinkedGoalReachedChip()
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
                 text = item.text,
                 style = TextStyle(
                     fontFamily = Amiri,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 18.sp,
-                    lineHeight = 31.sp,
+                    fontSize = 19.sp,
+                    lineHeight = 33.sp,
                     letterSpacing = 0.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Start,
                 maxLines = if (expanded) Int.MAX_VALUE else 3,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { layout -> if (!expanded) textClipped = layout.hasVisualOverflow }
             )
-            if (longText) {
+            if (showToggle) {
                 TextButton(
                     onClick = onToggle,
-                    modifier = Modifier.heightIn(min = 36.dp).testTag("linked_dhikr_toggle"),
+                    modifier = Modifier.heightIn(min = 40.dp).testTag("linked_dhikr_toggle"),
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                 ) {
                     Text(
@@ -900,9 +897,30 @@ private fun LinkedDhikrCard(
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
-            } else {
-                Spacer(Modifier.height(6.dp))
             }
+        }
+    }
+}
+
+@Composable
+private fun LinkedGoalReachedChip() {
+    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.CheckCircle,
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                text = "تم الهدف",
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = Tajawal, fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
         }
     }
 }

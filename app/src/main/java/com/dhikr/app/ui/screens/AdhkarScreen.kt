@@ -6,11 +6,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,14 +27,19 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Flag
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -47,6 +54,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -101,26 +109,28 @@ fun AdhkarScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         DhikrTopBar(title = "الأذكار")
-        // The switcher stays pinned above the list so the period can be changed from anywhere.
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            PeriodSwitcher(selected = period, onSelect = { period = it })
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "${ArabicText.formatNumber(AdhkarCatalog.items(period).size)} ذكرًا في ورد ${period.shortLabel} • اضغط «ابدأ العدّ» ليصبح الذكر هدف المسبحة.",
-                modifier = Modifier.padding(horizontal = 4.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(Modifier.height(10.dp))
+        // Only the period switcher stays pinned; the intro and cards scroll like the other lists.
+        PeriodSwitcher(
+            selected = period,
+            onSelect = { period = it },
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("adhkar_list"),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 30.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item(key = "intro_${period.key}") {
+                Text(
+                    text = "${ArabicText.formatNumber(AdhkarCatalog.items(period).size)} ذكرًا في ورد ${period.shortLabel}.\n«ابدأ العدّ» يجعل الذكر هدف المسبحة.",
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             items(items = AdhkarCatalog.items(period), key = { it.id }) { item ->
                 AdhkarCard(
                     item = item,
@@ -204,15 +214,15 @@ private fun AdhkarCard(
         shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(
-            width = if (linked) 2.dp else 1.dp,
+            width = if (linked) 1.5.dp else 1.dp,
             color = if (linked) {
-                MaterialTheme.colorScheme.primary
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
             } else {
                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
             }
         )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Surface(
                     shape = CircleShape,
@@ -231,19 +241,28 @@ private fun AdhkarCard(
                         )
                     }
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.title,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = item.countLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
+                    Spacer(Modifier.height(3.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.Repeat,
+                            contentDescription = null,
+                            modifier = Modifier.size(13.dp),
+                            tint = MaterialTheme.colorScheme.secondary
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = item.countLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
                 }
                 if (linked) {
                     Spacer(Modifier.width(8.dp))
@@ -251,7 +270,7 @@ private fun AdhkarCard(
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
 
             if (item.sections.isEmpty()) {
                 Text(
@@ -262,7 +281,7 @@ private fun AdhkarCard(
                 )
             } else {
                 item.sections.forEachIndexed { index, section ->
-                    if (index > 0) Spacer(Modifier.height(10.dp))
+                    if (index > 0) Spacer(Modifier.height(12.dp))
                     Text(
                         text = section.title,
                         style = MaterialTheme.typography.labelLarge,
@@ -278,7 +297,7 @@ private fun AdhkarCard(
                 }
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
 
             Surface(
                 onClick = { expanded = !expanded },
@@ -293,9 +312,9 @@ private fun AdhkarCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                        imageVector = Icons.Rounded.AutoStories,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(17.dp),
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Spacer(Modifier.width(8.dp))
@@ -324,32 +343,16 @@ private fun AdhkarCard(
                         .fillMaxWidth()
                         .padding(top = 8.dp),
                     shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)
+                    color = MaterialTheme.colorScheme.surfaceContainer
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(
-                            text = "المعنى",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.secondary
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        MeaningBlock(label = "المعنى", text = item.meaning)
+                        Spacer(Modifier.height(12.dp))
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
                         )
-                        Spacer(Modifier.height(3.dp))
-                        Text(
-                            text = item.meaning,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = "الفضل",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                        Spacer(Modifier.height(3.dp))
-                        Text(
-                            text = item.virtue,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Spacer(Modifier.height(12.dp))
+                        MeaningBlock(label = "الفضل", text = item.virtue)
                     }
                 }
             }
@@ -390,29 +393,96 @@ private fun AdhkarCard(
             }
 
             Spacer(Modifier.height(12.dp))
-            Button(
+            AdhkarActionButton(
+                label = actionLabel,
+                restart = willRestart,
+                linked = linked,
                 onClick = { onStart(selectedCount) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .testTag("adhkar_start_${item.id}"),
-                shape = RoundedCornerShape(16.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-            ) {
-                Icon(
-                    imageVector = if (willRestart) Icons.Rounded.RestartAlt else Icons.Rounded.PlayArrow,
-                    contentDescription = null,
-                    modifier = Modifier.size(19.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = actionLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2
-                )
-            }
+                modifier = Modifier.testTag("adhkar_start_${item.id}")
+            )
         }
+    }
+}
+
+/** A quiet block inside the meaning panel: a small gold dot, a strong label and muted body text. */
+@Composable
+private fun MeaningBlock(label: String, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.secondary)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+    Spacer(Modifier.height(4.dp))
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+/**
+ * The card's primary action. Only the dhikr that is currently linked to the counter uses the filled
+ * primary button; every other dhikr uses the tonal style so the list stays calm and the active
+ * goal stands out at a glance.
+ */
+@Composable
+private fun AdhkarActionButton(
+    label: String,
+    restart: Boolean,
+    linked: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val buttonModifier = modifier
+        .fillMaxWidth()
+        .heightIn(min = 52.dp)
+    val shape = RoundedCornerShape(16.dp)
+    val contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+    val content: @Composable RowScope.() -> Unit = {
+        Icon(
+            imageVector = if (restart) Icons.Rounded.RestartAlt else Icons.Rounded.PlayArrow,
+            contentDescription = null,
+            modifier = Modifier.size(19.dp)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center,
+            maxLines = 2
+        )
+    }
+    if (linked) {
+        Button(
+            onClick = onClick,
+            modifier = buttonModifier,
+            shape = shape,
+            contentPadding = contentPadding,
+            content = content
+        )
+    } else {
+        // Material's default tonal button uses secondaryContainer (the gold accent); the emerald
+        // primaryContainer keeps every action inside the cards on the brand's green scale.
+        FilledTonalButton(
+            onClick = onClick,
+            modifier = buttonModifier,
+            shape = shape,
+            contentPadding = contentPadding,
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ),
+            content = content
+        )
     }
 }
 
@@ -426,19 +496,19 @@ private fun LinkedChip(reached: Boolean) {
     }
     Surface(shape = RoundedCornerShape(50), color = container) {
         Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = if (reached) Icons.Rounded.CheckCircle else Icons.Rounded.Flag,
                 contentDescription = null,
-                modifier = Modifier.size(13.dp),
+                modifier = Modifier.size(14.dp),
                 tint = content
             )
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(5.dp))
             Text(
                 text = if (reached) "تم الهدف" else "قيد العدّ",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = Tajawal, fontWeight = FontWeight.Bold),
                 color = content
             )
         }
