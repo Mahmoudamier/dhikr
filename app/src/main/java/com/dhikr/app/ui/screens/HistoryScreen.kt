@@ -25,7 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Update
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dhikr.app.data.SessionEntity
 import com.dhikr.app.data.goalReached
 import com.dhikr.app.ui.DhikrViewModel
+import com.dhikr.app.ui.components.AppIcons
 import com.dhikr.app.ui.components.ConfirmDialog
 import com.dhikr.app.ui.components.ContinueSessionFlow
 import com.dhikr.app.ui.components.DhikrTopBar
@@ -292,7 +293,7 @@ private fun SessionCard(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Icons.Rounded.Update,
+                    imageVector = Icons.Rounded.Schedule,
                     contentDescription = null,
                     modifier = Modifier.size(14.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -324,7 +325,11 @@ private fun SessionCard(
                     shape = RoundedCornerShape(16.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                 ) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(
+                        imageVector = if (isActive) AppIcons.Tasbeeh else Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Spacer(Modifier.width(5.dp))
                     Text(
                         text = if (isActive) "العودة إلى المسبحة" else "استكمال الذكر",

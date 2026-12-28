@@ -23,8 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CollectionsBookmark
 import androidx.compose.material.icons.rounded.NightsStay
-import androidx.compose.material.icons.rounded.Stars
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -104,7 +104,7 @@ fun PeriodSwitcher(
                             imageVector = when (period) {
                                 AdhkarPeriod.MORNING -> Icons.Rounded.WbSunny
                                 AdhkarPeriod.EVENING -> Icons.Rounded.NightsStay
-                                AdhkarPeriod.MISCELLANEOUS -> Icons.Rounded.Stars
+                                AdhkarPeriod.MISCELLANEOUS -> Icons.Rounded.CollectionsBookmark
                             },
                             contentDescription = null,
                             modifier = Modifier.size(17.dp)

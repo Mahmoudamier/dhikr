@@ -30,8 +30,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ShortText
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
@@ -46,8 +48,6 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SettingsBrightness
 import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material.icons.rounded.TouchApp
-import androidx.compose.material.icons.rounded.Title
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.AlertDialogDefaults
@@ -283,7 +283,7 @@ fun SettingsScreen(
                 )
                 SettingsDivider()
                 SettingsSwitchRow(
-                    icon = Icons.Rounded.TouchApp,
+                    icon = Icons.Rounded.Celebration,
                     title = "اهتزاز بلوغ الهدف",
                     subtitle = "تنبيه مزدوج عند الوصول إلى العدد المستهدف",
                     checked = settings.goalHapticEnabled && settings.vibrationEnabled,
@@ -350,7 +350,7 @@ fun SettingsScreen(
                 }
                 SettingsDivider()
                 SettingsSwitchRow(
-                    icon = Icons.Rounded.Title,
+                    icon = Icons.AutoMirrored.Rounded.ShortText,
                     title = "إظهار عنوان الذكر",
                     subtitle = if (settings.showTitle) {
                         val currentTitle = active.title.trim()

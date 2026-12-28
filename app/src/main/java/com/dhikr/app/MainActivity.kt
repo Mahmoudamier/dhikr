@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Countertops
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Settings
@@ -72,6 +71,7 @@ import com.dhikr.app.data.AdhkarPeriod
 import com.dhikr.app.data.ThemeMode
 import com.dhikr.app.reminder.ReminderScheduler
 import com.dhikr.app.ui.DhikrViewModel
+import com.dhikr.app.ui.components.AppIcons
 import com.dhikr.app.ui.components.UpdateDialog
 import com.dhikr.app.ui.components.shouldShowDialog
 import com.dhikr.app.ui.screens.AdhkarScreen
@@ -125,7 +125,7 @@ private enum class DhikrRoute(
     val label: String,
     val icon: ImageVector
 ) {
-    HOME("home", "المسبحة", Icons.Rounded.Countertops),
+    HOME("home", "المسبحة", AppIcons.Tasbeeh),
     ADHKAR("adhkar", "الأذكار", Icons.AutoMirrored.Rounded.MenuBook),
     HISTORY("history", "السجل", Icons.Rounded.History),
     SETTINGS("settings", "الإعدادات", Icons.Rounded.Settings)

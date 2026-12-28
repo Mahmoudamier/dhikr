@@ -25,13 +25,12 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -64,6 +63,7 @@ import com.dhikr.app.data.goalReached
 import com.dhikr.app.data.hasGoal
 import com.dhikr.app.share.ShareCardData
 import com.dhikr.app.ui.DhikrViewModel
+import com.dhikr.app.ui.components.AppIcons
 import com.dhikr.app.ui.components.ContinueSessionFlow
 import com.dhikr.app.ui.components.DeleteConfirmDialog
 import com.dhikr.app.ui.components.DhikrTopBar
@@ -323,7 +323,7 @@ private fun SessionInfoCard(session: SessionEntity) {
                 value = ArabicText.formatDateTime(session.startedAt)
             )
             InfoRow(
-                icon = Icons.Rounded.Update,
+                icon = Icons.Rounded.Schedule,
                 label = "آخر نشاط",
                 value = ArabicText.formatDateTime(session.lastActivityAt)
             )
@@ -406,7 +406,7 @@ private fun SessionActions(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
         ) {
             Icon(
-                imageVector = if (isLinkedActive) Icons.Rounded.EventAvailable else Icons.Rounded.PlayArrow,
+                imageVector = if (isLinkedActive) AppIcons.Tasbeeh else Icons.Rounded.PlayArrow,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp)
             )

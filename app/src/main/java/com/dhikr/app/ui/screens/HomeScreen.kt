@@ -41,7 +41,6 @@ import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Share
@@ -732,7 +731,7 @@ private fun HomeActionRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         HomeActionButton(
-            icon = Icons.Rounded.Refresh,
+            icon = Icons.Rounded.RestartAlt,
             label = "تصفير",
             onClick = onReset,
             enabled = active.count > 0,
