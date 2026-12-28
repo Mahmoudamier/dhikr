@@ -2,13 +2,15 @@ package com.dhikr.app.data
 
 import com.dhikr.app.util.ArabicText
 
-/** The two daily wirds offered on the Adhkar page. */
+/** The sections of the Adhkar page: the two daily wirds plus the curated misc library. */
 enum class AdhkarPeriod(val key: String, val title: String, val shortLabel: String) {
     MORNING("morning", "أذكار الصباح", "الصباح"),
-    EVENING("evening", "أذكار المساء", "المساء");
+    EVENING("evening", "أذكار المساء", "المساء"),
+    MISCELLANEOUS("misc", "أذكار متنوعة", "متنوعة");
 
     companion object {
         fun fromKey(key: String?): AdhkarPeriod = entries.firstOrNull { it.key == key } ?: MORNING
+        fun fromKeyOrNull(key: String?): AdhkarPeriod? = entries.firstOrNull { it.key == key }
     }
 }
 
@@ -16,10 +18,15 @@ enum class AdhkarPeriod(val key: String, val title: String, val shortLabel: Stri
 data class AdhkarSection(val title: String, val text: String)
 
 /**
- * One dhikr of the morning/evening wird. Everything is bundled in the app: no network is used.
+ * One dhikr of the catalog. Everything is bundled in the app: no network is used to show content.
  *
  * [counts] lists the valid targets for the dhikr (e.g. 3, or 10 and 100 for at-tahleel). The first
- * entry is the default. [countLabel] is the human wording shown on the card.
+ * entry is the default. An empty list means the dhikr has no fixed number in the Sunnah: the label
+ * is "بدون عدد محدد" and the counter runs without a goal.
+ *
+ * [occasion], [source], [sourceUrl] and [grade] are filled for the misc library items so every
+ * entry carries its reference, grading and time/context. They stay null for the morning/evening
+ * items whose wording was supplied verbatim.
  */
 data class AdhkarItem(
     val id: String,
@@ -28,20 +35,43 @@ data class AdhkarItem(
     val title: String,
     val body: String = "",
     val sections: List<AdhkarSection> = emptyList(),
-    val counts: List<Int>,
+    val counts: List<Int> = emptyList(),
     val countLabel: String,
     val meaning: String,
-    val virtue: String
+    val virtue: String,
+    val occasion: String? = null,
+    val source: String? = null,
+    val sourceUrl: String? = null,
+    val grade: String? = null
 ) {
     /** Full text as read by the user; for al-Mu'awwidhat the three surahs are listed with names. */
     val text: String
         get() = if (sections.isEmpty()) body else sections.joinToString("\n\n") { "${it.title}\n${it.text}" }
 
-    val defaultCount: Int get() = counts.first()
+    /** False for adhkar whose number is not fixed in the Sunnah (open-ended counting). */
+    val hasFixedCount: Boolean get() = counts.isNotEmpty()
+
+    /** First allowed count, or 0 when [hasFixedCount] is false. */
+    val defaultCount: Int get() = counts.firstOrNull() ?: 0
 }
 
-/** A chosen dhikr + count pair, used as a goal (target) for the live counter. */
-data class AdhkarGoal(val item: AdhkarItem, val count: Int)
+/** A chosen dhikr + count pair, used as a goal (target) for the live counter. Null count = open. */
+data class AdhkarGoal(val item: AdhkarItem, val count: Int?)
+
+/** Plain-text share body: the dhikr itself followed by its virtue, source and grade when known. */
+fun AdhkarItem.shareText(): String = buildString {
+    append(title).append("\n\n")
+    append(text).append("\n\n")
+    if (virtue.isNotBlank()) append("الفضل: ").append(virtue).append("\n")
+    if (!occasion.isNullOrBlank()) append("الوقت: ").append(occasion).append("\n")
+    if (!source.isNullOrBlank()) append("المصدر: ").append(source).append("\n")
+    if (!grade.isNullOrBlank()) append("الدرجة: ").append(grade).append("\n")
+    append("\n— من تطبيق ذِكر")
+}
+
+/** Wording for a goal's repetition count, e.g. "بعدد ٣" or "بدون عدد محدد". */
+fun goalCountPhrase(count: Int?): String =
+    if (count == null) "بدون عدد محدد" else "بعدد ${ArabicText.formatNumber(count)}"
 
 /** "مرة واحدة", "٣ مرات", "١٠٠ مرة" — Arabic number wording for a repetition count. */
 fun countOptionLabel(count: Int): String = when {
@@ -414,16 +444,34 @@ object AdhkarCatalog {
         )
     )
 
-    val all: List<AdhkarItem> = morning + evening
+    /** The curated misc library lives in its own file so adding adhkar never touches this one. */
+    val misc: List<AdhkarItem> = AdhkarMisc.items
+
+    val all: List<AdhkarItem> = morning + evening + misc
 
     fun items(period: AdhkarPeriod): List<AdhkarItem> = when (period) {
         AdhkarPeriod.MORNING -> morning
         AdhkarPeriod.EVENING -> evening
+        AdhkarPeriod.MISCELLANEOUS -> misc
     }
 
     fun byId(id: String?): AdhkarItem? = if (id == null) null else all.firstOrNull { it.id == id }
 
-    /** Every selectable (dhikr, count) goal for a period. */
+    /** The dhikr that follows [item] inside its own section, or null at the end of the section. */
+    fun next(item: AdhkarItem): AdhkarItem? {
+        val list = items(item.period)
+        val index = list.indexOfFirst { it.id == item.id }
+        return if (index >= 0 && index + 1 < list.size) list[index + 1] else null
+    }
+
+    /** The dhikr that precedes [item] inside its own section, or null at the start of the section. */
+    fun previous(item: AdhkarItem): AdhkarItem? {
+        val list = items(item.period)
+        val index = list.indexOfFirst { it.id == item.id }
+        return if (index > 0) list[index - 1] else null
+    }
+
+    /** Every selectable (dhikr, count) goal for a period. Open-ended adhkar have no goal entry. */
     fun goals(period: AdhkarPeriod): List<AdhkarGoal> =
         items(period).flatMap { item -> item.counts.map { AdhkarGoal(item, it) } }
 }

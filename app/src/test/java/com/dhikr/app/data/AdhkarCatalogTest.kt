@@ -15,7 +15,7 @@ class AdhkarCatalogTest {
         assertEquals(12, AdhkarCatalog.evening.size)
         assertEquals((1..12).toList(), AdhkarCatalog.morning.map { it.order })
         assertEquals((1..12).toList(), AdhkarCatalog.evening.map { it.order })
-        assertEquals(24, AdhkarCatalog.all.size)
+        assertEquals(24 + AdhkarCatalog.misc.size, AdhkarCatalog.all.size)
     }
 
     @Test
@@ -24,6 +24,7 @@ class AdhkarCatalogTest {
         assertEquals(ids.size, ids.toSet().size)
         AdhkarCatalog.morning.forEach { assertEquals("morning:${it.order}", it.id) }
         AdhkarCatalog.evening.forEach { assertEquals("evening:${it.order}", it.id) }
+        AdhkarCatalog.misc.forEach { assertEquals("misc:${it.order}", it.id) }
         AdhkarCatalog.all.forEach { assertEquals(it.period, AdhkarPeriod.fromKey(it.id.substringBefore(':'))) }
     }
 
@@ -32,12 +33,23 @@ class AdhkarCatalogTest {
         AdhkarCatalog.all.forEach { item ->
             assertTrue("empty title for ${item.id}", item.title.isNotBlank())
             assertTrue("empty text for ${item.id}", item.text.isNotBlank())
-            assertTrue("no counts for ${item.id}", item.counts.isNotEmpty())
-            assertTrue("invalid count for ${item.id}", item.counts.all { it in 1..1000 })
             assertTrue("empty count label for ${item.id}", item.countLabel.isNotBlank())
             assertTrue("empty meaning for ${item.id}", item.meaning.isNotBlank())
             assertTrue("empty virtue for ${item.id}", item.virtue.isNotBlank())
-            assertEquals("default count must be first", item.counts.first(), item.defaultCount)
+            assertTrue("invalid count for ${item.id}", item.counts.all { it in 1..1000 })
+            if (item.period == AdhkarPeriod.MISCELLANEOUS) {
+                // Misc entries either fix a count or explicitly say "بدون عدد محدد".
+                if (item.counts.isEmpty()) {
+                    assertTrue(item.countLabel.contains("بدون عدد محدد"))
+                    assertTrue(!item.hasFixedCount)
+                    assertEquals(0, item.defaultCount)
+                } else {
+                    assertEquals("default count must be first", item.counts.first(), item.defaultCount)
+                }
+            } else {
+                assertTrue("no counts for ${item.id}", item.counts.isNotEmpty())
+                assertEquals("default count must be first", item.counts.first(), item.defaultCount)
+            }
         }
     }
 
@@ -117,13 +129,112 @@ class AdhkarCatalogTest {
             val expected = AdhkarCatalog.items(period).sumOf { it.counts.size }
             assertEquals(expected, goals.size)
             goals.forEach { goal ->
-                assertTrue(goal.count in goal.item.counts)
+                assertNotNull(goal.count)
+                assertTrue(goal.count!! in goal.item.counts)
                 assertEquals(period, goal.item.period)
             }
         }
         // at-tahleel contributes two goals per period, the rest one each: 13 per period.
         assertEquals(13, AdhkarCatalog.goals(AdhkarPeriod.MORNING).size)
         assertEquals(13, AdhkarCatalog.goals(AdhkarPeriod.EVENING).size)
+        // The misc library exposes a goal only for adhkar with a fixed count.
+        val miscFixed = AdhkarCatalog.misc.filter { it.hasFixedCount }
+        assertEquals(miscFixed.sumOf { it.counts.size }, AdhkarCatalog.goals(AdhkarPeriod.MISCELLANEOUS).size)
+        AdhkarCatalog.misc.filter { !it.hasFixedCount }.forEach { open ->
+            assertTrue(AdhkarCatalog.goals(AdhkarPeriod.MISCELLANEOUS).none { it.item.id == open.id })
+        }
+    }
+
+    @Test
+    fun `misc library has at least twenty complete referenced entries`() {
+        val misc = AdhkarCatalog.misc
+        assertTrue("expected at least 20 misc adhkar, found ${misc.size}", misc.size >= 20)
+        assertEquals((1..misc.size).toList(), misc.map { it.order })
+        misc.forEach { item ->
+            assertEquals(AdhkarPeriod.MISCELLANEOUS, item.period)
+            assertTrue("empty title for ${item.id}", item.title.isNotBlank())
+            assertTrue("empty body for ${item.id}", item.body.isNotBlank())
+            assertTrue("empty meaning for ${item.id}", item.meaning.isNotBlank())
+            assertTrue("empty virtue for ${item.id}", item.virtue.isNotBlank())
+            assertTrue("missing occasion for ${item.id}", !item.occasion.isNullOrBlank())
+            assertTrue("missing source for ${item.id}", !item.source.isNullOrBlank())
+            assertTrue(
+                "source url for ${item.id} must be a direct sunnah.com link",
+                item.sourceUrl != null && item.sourceUrl!!.startsWith("https://sunnah.com/")
+            )
+            assertTrue("missing grade for ${item.id}", !item.grade.isNullOrBlank())
+            // Only authentic narrations: the grade always starts with صحيح or حسن.
+            assertTrue(
+                "unexpected grade for ${item.id}: ${item.grade}",
+                item.grade!!.startsWith("صحيح") || item.grade!!.startsWith("حسن")
+            )
+        }
+        // The library covers both fixed-count and open-ended adhkar.
+        assertTrue(misc.any { it.hasFixedCount })
+        assertTrue(misc.any { !it.hasFixedCount })
+    }
+
+    @Test
+    fun `misc items keep distinct texts and sources are varied`() {
+        val misc = AdhkarCatalog.misc
+        val texts = misc.map { it.body }
+        assertEquals(texts.size, texts.toSet().size)
+        assertTrue("sources should cover several books", misc.map { it.sourceUrl!!.substringAfter("sunnah.com/").substringBefore(":") }.toSet().size >= 4)
+        assertTrue("at least one hasan narration", misc.any { it.grade!!.startsWith("حسن") })
+    }
+
+    @Test
+    fun `share text carries the dhikr and its reference`() {
+        val item = AdhkarCatalog.byId("misc:2")!!
+        val shared = item.shareText()
+        assertTrue(shared.contains(item.title))
+        assertTrue(shared.contains(item.text))
+        assertTrue(shared.contains("الفضل: ${item.virtue}"))
+        assertTrue(shared.contains("المصدر: ${item.source}"))
+        assertTrue(shared.contains("الدرجة: ${item.grade}"))
+        assertTrue(shared.contains("— من تطبيق ذِكر"))
+
+        val morning = AdhkarCatalog.byId("morning:2")!!
+        val sharedMorning = morning.shareText()
+        assertTrue(sharedMorning.contains(morning.title))
+        assertTrue(sharedMorning.contains(morning.text))
+        assertTrue(sharedMorning.contains("الفضل: ${morning.virtue}"))
+        assertTrue(!sharedMorning.contains("المصدر:"))
+    }
+
+    @Test
+    fun `goal count phrase distinguishes fixed and open goals`() {
+        assertEquals("بدون عدد محدد", goalCountPhrase(null))
+        assertEquals("بعدد ٣", goalCountPhrase(3))
+        assertEquals("بعدد ١٠٠", goalCountPhrase(100))
+    }
+
+    @Test
+    fun `next and previous stay inside the same section`() {
+        assertEquals("morning:2", AdhkarCatalog.next(AdhkarCatalog.byId("morning:1")!!)!!.id)
+        assertEquals("morning:1", AdhkarCatalog.previous(AdhkarCatalog.byId("morning:2")!!)!!.id)
+        assertNull(AdhkarCatalog.previous(AdhkarCatalog.byId("morning:1")!!))
+        assertNull(AdhkarCatalog.next(AdhkarCatalog.byId("morning:12")!!))
+
+        assertEquals("misc:2", AdhkarCatalog.next(AdhkarCatalog.byId("misc:1")!!)!!.id)
+        assertNull(AdhkarCatalog.previous(AdhkarCatalog.byId("misc:1")!!))
+        assertNull(AdhkarCatalog.next(AdhkarCatalog.byId("misc:${AdhkarCatalog.misc.size}")!!))
+        assertEquals("misc:1", AdhkarCatalog.previous(AdhkarCatalog.byId("misc:2")!!)!!.id)
+        // Never crosses into another section.
+        AdhkarCatalog.all.forEach { item ->
+            AdhkarCatalog.next(item)?.let { assertEquals(item.period, it.period) }
+            AdhkarCatalog.previous(item)?.let { assertEquals(item.period, it.period) }
+        }
+    }
+
+    @Test
+    fun `misc period resolves from its key`() {
+        assertEquals(AdhkarPeriod.MISCELLANEOUS, AdhkarPeriod.fromKey("misc"))
+        assertEquals(AdhkarPeriod.MISCELLANEOUS, AdhkarPeriod.fromKeyOrNull("misc"))
+        assertNull(AdhkarPeriod.fromKeyOrNull("unknown"))
+        assertNull(AdhkarPeriod.fromKeyOrNull(null))
+        assertEquals(AdhkarPeriod.MORNING, AdhkarPeriod.fromKey(null))
+        assertEquals(listOf("morning", "evening", "misc"), AdhkarPeriod.entries.map { it.key })
     }
 
     @Test

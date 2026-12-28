@@ -8,13 +8,18 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.dhikr.app.AppGraph
 import com.dhikr.app.DhikrApp
 import com.dhikr.app.data.ActiveSessionEntity
+import com.dhikr.app.data.AdhkarPeriod
 import com.dhikr.app.data.AppSettings
 import com.dhikr.app.data.SessionEntity
 import com.dhikr.app.data.TasbeehTheme
 import com.dhikr.app.data.ThemeMode
 import com.dhikr.app.data.VibrationStrength
+import com.dhikr.app.reminder.ReminderScheduler
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -39,6 +44,21 @@ class DhikrViewModel(application: Application) : AndroidViewModel(application) {
         initialValue = null
     )
 
+    /**
+     * Set when the user taps a reminder notification; the adhkar page consumes it to open the
+     * matching wird (morning or evening). Null when there is no pending request.
+     */
+    private val _requestedPeriod = MutableStateFlow<AdhkarPeriod?>(null)
+    val requestedPeriod: StateFlow<AdhkarPeriod?> = _requestedPeriod.asStateFlow()
+
+    fun requestPeriod(period: AdhkarPeriod) {
+        if (period != AdhkarPeriod.MISCELLANEOUS) _requestedPeriod.value = period
+    }
+
+    fun consumeRequestedPeriod() {
+        _requestedPeriod.value = null
+    }
+
     fun handleTap(settings: AppSettings) = graph.handleTap(settings)
 
     fun updateTarget(target: Int?) {
@@ -50,7 +70,7 @@ class DhikrViewModel(application: Application) : AndroidViewModel(application) {
         dhikrId: String,
         title: String,
         description: String,
-        target: Int,
+        target: Int?,
         onDone: () -> Unit = {}
     ) {
         viewModelScope.launch {
@@ -84,6 +104,14 @@ class DhikrViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.deleteSession(id)
             onDone()
+        }
+    }
+
+    /** Deletes every saved session; the live counter keeps its value and is simply detached. */
+    fun clearHistory(onDone: (Int) -> Unit = {}) {
+        viewModelScope.launch {
+            val removed = repository.clearHistory()
+            onDone(removed)
         }
     }
 
@@ -165,8 +193,31 @@ class DhikrViewModel(application: Application) : AndroidViewModel(application) {
     fun resetSettings(onDone: () -> Unit = {}) {
         viewModelScope.launch {
             settingsRepository.resetToDefaults()
+            // Reminders are off by default, so resetting must also drop their alarms.
+            ReminderScheduler.syncAll(getApplication(), AppSettings.DEFAULT)
             onDone()
         }
+    }
+
+    /** Turns the daily reminder of [period] on or off and updates the scheduled alarm right away. */
+    fun setReminderEnabled(period: AdhkarPeriod, enabled: Boolean, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            settingsRepository.setReminderEnabled(period, enabled)
+            syncReminders()
+            onDone()
+        }
+    }
+
+    /** Sets the reminder time of [period] as minutes from midnight and reschedules its alarm. */
+    fun setReminderMinute(period: AdhkarPeriod, minuteOfDay: Int) {
+        viewModelScope.launch {
+            settingsRepository.setReminderMinute(period, minuteOfDay)
+            syncReminders()
+        }
+    }
+
+    private suspend fun syncReminders() {
+        ReminderScheduler.syncAll(getApplication(), settingsRepository.settings.first())
     }
 
     companion object {

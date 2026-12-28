@@ -34,6 +34,10 @@ class SettingsRepository(private val context: Context) {
         val HIJRI_OFFSET_DAYS = intPreferencesKey("hijri_offset_days")
         val SHOW_TITLE = booleanPreferencesKey("show_title")
         val DEFAULT_TARGET = intPreferencesKey("default_target")
+        val REMINDER_MORNING_ENABLED = booleanPreferencesKey("reminder_morning_enabled")
+        val REMINDER_MORNING_MINUTE = intPreferencesKey("reminder_morning_minute")
+        val REMINDER_EVENING_ENABLED = booleanPreferencesKey("reminder_evening_enabled")
+        val REMINDER_EVENING_MINUTE = intPreferencesKey("reminder_evening_minute")
     }
 
     val settings: Flow<AppSettings> = context.settingsDataStore.data
@@ -61,7 +65,13 @@ class SettingsRepository(private val context: Context) {
             hijriOffsetDays = (this[Keys.HIJRI_OFFSET_DAYS] ?: defaults.hijriOffsetDays)
                 .coerceIn(-DhikrLimits.HIJRI_OFFSET_LIMIT, DhikrLimits.HIJRI_OFFSET_LIMIT),
             showTitle = this[Keys.SHOW_TITLE] ?: defaults.showTitle,
-            defaultTarget = defaultTarget
+            defaultTarget = defaultTarget,
+            reminderMorningEnabled = this[Keys.REMINDER_MORNING_ENABLED] ?: defaults.reminderMorningEnabled,
+            reminderMorningMinute = (this[Keys.REMINDER_MORNING_MINUTE] ?: defaults.reminderMorningMinute)
+                .coerceIn(0, 1439),
+            reminderEveningEnabled = this[Keys.REMINDER_EVENING_ENABLED] ?: defaults.reminderEveningEnabled,
+            reminderEveningMinute = (this[Keys.REMINDER_EVENING_MINUTE] ?: defaults.reminderEveningMinute)
+                .coerceIn(0, 1439)
         )
     }
 
@@ -96,6 +106,25 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setDefaultTarget(target: Int?) = edit {
         it[Keys.DEFAULT_TARGET] = target?.coerceIn(1, DhikrLimits.MAX_TARGET) ?: 0
+    }
+
+    /** Turns the daily reminder of [period] on/off. Only morning and evening are supported. */
+    suspend fun setReminderEnabled(period: AdhkarPeriod, enabled: Boolean) = edit { prefs ->
+        when (period) {
+            AdhkarPeriod.MORNING -> prefs[Keys.REMINDER_MORNING_ENABLED] = enabled
+            AdhkarPeriod.EVENING -> prefs[Keys.REMINDER_EVENING_ENABLED] = enabled
+            AdhkarPeriod.MISCELLANEOUS -> Unit
+        }
+    }
+
+    /** Stores the reminder time of [period] as minutes from midnight (0..1439). */
+    suspend fun setReminderMinute(period: AdhkarPeriod, minuteOfDay: Int) = edit { prefs ->
+        val minute = minuteOfDay.coerceIn(0, 1439)
+        when (period) {
+            AdhkarPeriod.MORNING -> prefs[Keys.REMINDER_MORNING_MINUTE] = minute
+            AdhkarPeriod.EVENING -> prefs[Keys.REMINDER_EVENING_MINUTE] = minute
+            AdhkarPeriod.MISCELLANEOUS -> Unit
+        }
     }
 
     /** Restores every preference to its default. Saved sessions and the live counter are untouched. */

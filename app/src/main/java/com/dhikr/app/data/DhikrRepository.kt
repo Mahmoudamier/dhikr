@@ -94,18 +94,20 @@ class DhikrRepository(
      *   dhikr is ever lost.
      * - The same dhikr already on the counter only updates its target/name and keeps the count, so
      *   switching e.g. at-tahleel between 10 and 100 continues seamlessly.
+     * - [target] is null for adhkar without a fixed number in the Sunnah: the counter then runs
+     *   without a goal while still showing the dhikr and saving the session normally.
      */
     suspend fun applyDhikrGoal(
         dhikrId: String,
         title: String,
         description: String,
-        target: Int
+        target: Int?
     ): ActiveSessionEntity = mutex.withLock {
         val current = _active.value
         val now = System.currentTimeMillis()
         val cleanTitle = title.trim().take(DhikrLimits.MAX_TITLE)
         val cleanDescription = description.trim().take(DhikrLimits.MAX_DESCRIPTION)
-        val cleanTarget = target.coerceIn(1, DhikrLimits.MAX_TARGET)
+        val cleanTarget = target?.coerceIn(1, DhikrLimits.MAX_TARGET)
         var next: ActiveSessionEntity = current
 
         db.withTransaction {
@@ -282,6 +284,35 @@ class DhikrRepository(
             }
         }
         deleted
+    }
+
+    /**
+     * Deletes every saved session in one transaction.
+     *
+     * If the live counter is linked to one of them, the link is removed but the current counter
+     * value stays on the main screen so the user loses nothing.
+     *
+     * @return the number of deleted sessions.
+     */
+    suspend fun clearHistory(): Int = mutex.withLock {
+        var removed = 0
+        val current = _active.value
+        var activeNext: ActiveSessionEntity? = null
+
+        db.withTransaction {
+            removed = dao.deleteAllSessions()
+            if (current.linkedSessionId != null) {
+                val changed = current.copy(linkedSessionId = null)
+                activeNext = changed
+                dao.upsertActive(changed)
+            }
+        }
+
+        activeNext?.let {
+            _active.value = it
+            notifyWidgets(it)
+        }
+        removed
     }
 
     /**

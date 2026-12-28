@@ -482,7 +482,7 @@ fun TargetPickerDialog(
                             text = if (linkedDhikrTitle != null) {
                                 "المرتبط حاليًا: $linkedDhikrTitle"
                             } else {
-                                "أذكار الصباح والمساء بعددها"
+                                "من الصباح والمساء والمتنوعة"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)

@@ -1,5 +1,7 @@
 package com.dhikr.app.ui
 
+import android.content.ClipboardManager
+import android.content.Intent
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -11,9 +13,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.intent.Intents
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.dhikr.app.DhikrApp
 import com.dhikr.app.MainActivity
+import com.dhikr.app.data.AdhkarCatalog
+import com.dhikr.app.data.shareText
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -99,7 +104,7 @@ class AdhkarScreenTest {
                 .fetchSemanticsNodes().isEmpty()
         )
 
-        composeRule.onNodeWithTag("adhkar_meaning_morning:1").performClick()
+        composeRule.onNodeWithTag("adhkar_meaning_morning:1").performScrollTo().performClick()
         waitForText("قراءة سور الإخلاص والفلق والناس", substring = true)
         waitForText("كفايةً وحماية شاملة", substring = true)
     }
@@ -241,5 +246,122 @@ class AdhkarScreenTest {
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodes(hasTestTag("linked_dhikr_card")).fetchSemanticsNodes().isEmpty()
         }
+    }
+
+    @Test
+    fun miscTabShowsLibraryAndOpenEndedDhikrRunsWithoutTarget() {
+        openAdhkar()
+        composeRule.onNodeWithTag("period_misc").performClick()
+        waitForTag("adhkar_card_misc:1")
+
+        waitForText("أستغفر الله وأتوب إليه")
+        waitForText("بدون عدد محدد")
+        composeRule.onNodeWithTag("adhkar_source_misc:1").assertExists()
+
+        scrollAdhkarTo("adhkar_start_misc:1")
+        composeRule.onNodeWithTag("adhkar_start_misc:1").performClick()
+
+        waitForTag("linked_dhikr_card")
+        waitForText("أذكار متنوعة • بدون عدد محدد")
+        val active = app.graph.repository.active.value
+        assertEquals("misc:1", active.dhikrId)
+        assertNull(active.target)
+        assertEquals("أذكار متنوعة", active.description)
+        assertEquals("أستغفر الله وأتوب إليه", active.title)
+
+        // Counting works without any goal: no completion banner appears.
+        val area = composeRule.onNodeWithTag("tasbeeh_tap_area")
+        repeat(2) {
+            area.performTouchInput { click(center) }
+            composeRule.waitForIdle()
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) { app.graph.repository.active.value.count == 2 }
+        assertTrue(composeRule.onAllNodesWithText("بلغت الهدف").fetchSemanticsNodes().isEmpty())
+
+        // Moving to the next misc dhikr picks its fixed count as the new goal.
+        composeRule.onNodeWithTag("linked_dhikr_next").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) { app.graph.repository.active.value.dhikrId == "misc:2" }
+        assertEquals(100, app.graph.repository.active.value.target)
+        assertEquals("سبحان الله وبحمده", app.graph.repository.active.value.title)
+    }
+
+    @Test
+    fun copyDhikrCopiesTheFullTextWithTashkeelAndConfirms() {
+        openAdhkar()
+        scrollAdhkarTo("adhkar_copy_morning:2")
+        composeRule.onNodeWithTag("adhkar_copy_morning:2").performClick()
+
+        waitForText("تم نسخ الذكر")
+        val clipboard = app.getSystemService(ClipboardManager::class.java)
+        val copied = clipboard.primaryClip?.getItemAt(0)?.text?.toString()
+        val expected = AdhkarCatalog.byId("morning:2")!!.text
+        assertEquals(expected, copied)
+        assertTrue(copied!!.contains("اللَّهُمَّ بِكَ أَصْبَحْنَا"))
+    }
+
+    @Suppress("DEPRECATION")
+    @Test
+    fun shareDhikrOpensChooserWithFullTextNameAndReference() {
+        Intents.init()
+        try {
+            openAdhkar()
+            composeRule.onNodeWithTag("period_misc").performClick()
+            waitForTag("adhkar_card_misc:1")
+            scrollAdhkarTo("adhkar_share_misc:1")
+            composeRule.onNodeWithTag("adhkar_share_misc:1").performClick()
+
+            val chooser = Intents.getIntents().last { it.action == Intent.ACTION_CHOOSER }
+            val send = chooser.extras!!.get(Intent.EXTRA_INTENT) as Intent
+            val item = AdhkarCatalog.byId("misc:1")!!
+            assertEquals(Intent.ACTION_SEND, send.action)
+            assertEquals("text/plain", send.type)
+            assertEquals(item.shareText(), send.getStringExtra(Intent.EXTRA_TEXT))
+            assertEquals(item.title, send.getStringExtra(Intent.EXTRA_SUBJECT))
+            val shared = send.getStringExtra(Intent.EXTRA_TEXT)!!
+            assertTrue(shared.contains(item.text))
+            assertTrue(shared.contains("المصدر: ${item.source}"))
+            assertTrue(shared.contains("الدرجة: ${item.grade}"))
+        } finally {
+            Intents.release()
+        }
+    }
+
+    @Test
+    fun miscEntryExpandsToMeaningVirtueOccasionSourceGradeAndLink() {
+        openAdhkar()
+        composeRule.onNodeWithTag("period_misc").performClick()
+        waitForTag("adhkar_card_misc:2")
+
+        scrollAdhkarTo("adhkar_meaning_misc:2")
+        composeRule.onNodeWithTag("adhkar_meaning_misc:2").performClick()
+
+        waitForText("المصدر والدرجة")
+        waitForText("الوقت والمناسبة")
+        waitForText("الدرجة: صحيح", substring = true)
+        waitForText("فتح المصدر الأصلي")
+        waitForTag("adhkar_source_link_misc:2")
+        composeRule.onNodeWithTag("adhkar_source_link_misc:2").assertExists()
+        val item = AdhkarCatalog.byId("misc:2")!!
+        waitForText(item.occasion!!, substring = true)
+        waitForText(item.virtue, substring = true)
+    }
+
+    @Test
+    fun previousAndNextNavigateBetweenAdhkarOnTheHomeCard() {
+        runBlocking {
+            app.graph.repository.applyDhikrGoal("morning:5", "دعاء الحفظ", "أذكار الصباح", 3)
+        }
+        waitForTag("linked_dhikr_card")
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("linked_dhikr_next").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) { app.graph.repository.active.value.dhikrId == "morning:6" }
+        assertEquals(10, app.graph.repository.active.value.target)
+        waitForText("التهليل")
+
+        composeRule.onNodeWithTag("linked_dhikr_prev").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) { app.graph.repository.active.value.dhikrId == "morning:5" }
+        assertEquals(3, app.graph.repository.active.value.target)
+        waitForText("دعاء الحفظ")
     }
 }

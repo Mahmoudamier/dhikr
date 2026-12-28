@@ -1,5 +1,15 @@
 package com.dhikr.app.ui.screens
 
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,14 +37,19 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SettingsBrightness
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Title
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -60,18 +75,29 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dhikr.app.BuildConfig
+import com.dhikr.app.data.AdhkarPeriod
 import com.dhikr.app.data.DhikrLimits
+import com.dhikr.app.data.REMINDER_PERIODS
 import com.dhikr.app.data.TasbeehTheme
 import com.dhikr.app.data.ThemeMode
 import com.dhikr.app.data.VibrationStrength
+import com.dhikr.app.data.isReminderEnabled
+import com.dhikr.app.data.reminderMinute
 import com.dhikr.app.ui.DhikrViewModel
 import com.dhikr.app.ui.components.ConfirmDialog
 import com.dhikr.app.ui.components.DhikrTopBar
+import com.dhikr.app.ui.components.ReminderTimePickerDialog
 import com.dhikr.app.ui.components.SectionCard
 import com.dhikr.app.ui.components.SectionLabel
 import com.dhikr.app.ui.components.TargetPickerDialog
@@ -93,8 +119,70 @@ fun SettingsScreen(
     val active by viewModel.active.collectAsStateWithLifecycle()
     val updateManager = viewModel.graph.updateManager
     val updateState by updateManager.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var showDefaultTarget by rememberSaveable { mutableStateOf(false) }
     var showResetConfirm by rememberSaveable { mutableStateOf(false) }
+    // Reminder flows: time picker, notification-permission rationale and the "denied" explanation.
+    var timePickerPeriod by rememberSaveable { mutableStateOf<String?>(null) }
+    var rationalePeriod by rememberSaveable { mutableStateOf<String?>(null) }
+    var deniedPeriod by rememberSaveable { mutableStateOf<String?>(null) }
+    var awaitingPermissionPeriod by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingAfterSettingsPeriod by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val key = awaitingPermissionPeriod
+        awaitingPermissionPeriod = null
+        val period = AdhkarPeriod.fromKeyOrNull(key)
+        if (period != null) {
+            if (granted) {
+                viewModel.setReminderEnabled(period, true) {
+                    onMessage(
+                        "تم تفعيل ${reminderTitle(period)} يوميًا الساعة ${ArabicText.formatTimeOfDay(settings.reminderMinute(period))}"
+                    )
+                }
+            } else {
+                deniedPeriod = key
+            }
+        }
+    }
+
+    // Coming back from the system notification settings after granting the permission: switch the
+    // reminder on automatically so the user does not have to repeat the toggle.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        val key = pendingAfterSettingsPeriod ?: return@LifecycleEventEffect
+        pendingAfterSettingsPeriod = null
+        val period = AdhkarPeriod.fromKeyOrNull(key) ?: return@LifecycleEventEffect
+        if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            viewModel.setReminderEnabled(period, true) {
+                onMessage(
+                    "تم تفعيل ${reminderTitle(period)} يوميًا الساعة ${ArabicText.formatTimeOfDay(settings.reminderMinute(period))}"
+                )
+            }
+        }
+    }
+
+    val onReminderToggle: (AdhkarPeriod, Boolean) -> Unit = { period, enabled ->
+        if (!enabled) {
+            viewModel.setReminderEnabled(period, false) {
+                onMessage("تم إيقاف ${reminderTitle(period)}")
+            }
+        } else {
+            val needsRuntimePermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            when {
+                needsRuntimePermission -> rationalePeriod = period.key
+                !NotificationManagerCompat.from(context).areNotificationsEnabled() -> deniedPeriod = period.key
+                else -> viewModel.setReminderEnabled(period, true) {
+                    onMessage(
+                        "تم تفعيل ${reminderTitle(period)} يوميًا الساعة ${ArabicText.formatTimeOfDay(settings.reminderMinute(period))}"
+                    )
+                }
+            }
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         DhikrTopBar(title = "الإعدادات")
@@ -151,7 +239,7 @@ fun SettingsScreen(
             }
 
             // ── Interaction ────────────────────────────────────────────────────
-            SectionLabel("التفاعل والتذكير", modifier = Modifier.padding(top = 12.dp))
+            SectionLabel("التفاعل", modifier = Modifier.padding(top = 12.dp))
             SectionCard {
                 SettingsSwitchRow(
                     icon = Icons.Rounded.Vibration,
@@ -203,6 +291,43 @@ fun SettingsScreen(
                     onCheckedChange = { viewModel.setGoalHapticEnabled(it) }
                 )
             }
+
+            // ── Reminders ──────────────────────────────────────────────────────
+            SectionLabel("التذكيرات", modifier = Modifier.padding(top = 12.dp))
+            SectionCard {
+                REMINDER_PERIODS.forEachIndexed { index, period ->
+                    if (index > 0) SettingsDivider()
+                    val enabled = settings.isReminderEnabled(period)
+                    val minute = settings.reminderMinute(period)
+                    SettingsSwitchRow(
+                        icon = if (period == AdhkarPeriod.MORNING) Icons.Rounded.WbSunny else Icons.Rounded.NightsStay,
+                        title = reminderTitle(period),
+                        subtitle = if (enabled) {
+                            "يصلك تنبيه يومي في الوقت المحدد"
+                        } else {
+                            "مغلق — فعّله ليصلك تنبيه يومي"
+                        },
+                        checked = enabled,
+                        onCheckedChange = { onReminderToggle(period, it) },
+                        switchTestTag = "reminder_switch_${period.key}"
+                    )
+                    if (enabled) {
+                        SettingsNavigationRow(
+                            icon = Icons.Rounded.Schedule,
+                            title = "وقت التذكير",
+                            subtitle = "يوميًا الساعة ${ArabicText.formatTimeOfDay(minute)}",
+                            onClick = { timePickerPeriod = period.key },
+                            modifier = Modifier.testTag("reminder_time_${period.key}")
+                        )
+                    }
+                }
+            }
+            Text(
+                text = "تذكيرات محلية تعمل دون إنترنت، ويفتح الضغط عليها الورد المحدد مباشرة.",
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+            )
 
             // ── Display ────────────────────────────────────────────────────────
             SectionLabel("العرض في المسبحة", modifier = Modifier.padding(top = 12.dp))
@@ -331,7 +456,7 @@ fun SettingsScreen(
     if (showResetConfirm) {
         ConfirmDialog(
             title = "إعادة ضبط الإعدادات؟",
-            message = "ستعود كل الإعدادات إلى قيمتها الافتراضية (المظهر، الثيم، الاهتزاز، الصوت، التاريخ، العنوان، والهدف الافتراضي).\n\nلن تتأثر الجلسات المحفوظة في السجل ولا العداد الحالي.",
+            message = "ستعود كل الإعدادات إلى قيمتها الافتراضية (المظهر، الثيم، الاهتزاز، الصوت، التاريخ، العنوان، الهدف الافتراضي، وتذكيرات الأذكار).\n\nلن تتأثر الجلسات المحفوظة في السجل ولا العداد الحالي.",
             confirmLabel = "إعادة الضبط",
             icon = Icons.Rounded.RestartAlt,
             destructive = true,
@@ -341,6 +466,84 @@ fun SettingsScreen(
             },
             onDismiss = { showResetConfirm = false }
         )
+    }
+
+    timePickerPeriod?.let { key ->
+        val period = AdhkarPeriod.fromKeyOrNull(key)
+        if (period != null) {
+            ReminderTimePickerDialog(
+                title = "وقت تذكير ${period.title}",
+                subtitle = "اختر الوقت الذي يصلك فيه التنبيه يوميًا.",
+                initialMinute = settings.reminderMinute(period),
+                onDismiss = { timePickerPeriod = null },
+                onConfirm = { minute ->
+                    timePickerPeriod = null
+                    viewModel.setReminderMinute(period, minute)
+                    onMessage("تم ضبط وقت التذكير: ${ArabicText.formatTimeOfDay(minute)}")
+                }
+            )
+        }
+    }
+
+    rationalePeriod?.let { key ->
+        val period = AdhkarPeriod.fromKeyOrNull(key)
+        if (period != null) {
+            ConfirmDialog(
+                title = "السماح بالإشعارات؟",
+                message = "ليصلك ${reminderTitle(period)} في وقته نحتاج إذن عرض الإشعارات.\n\nيستخدم التطبيق الإشعارات لهذا التذكير فقط، ولا يرسل أي شيء آخر.",
+                confirmLabel = "متابعة",
+                icon = Icons.Rounded.NotificationsActive,
+                onConfirm = {
+                    rationalePeriod = null
+                    awaitingPermissionPeriod = key
+                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                },
+                onDismiss = { rationalePeriod = null }
+            )
+        }
+    }
+
+    deniedPeriod?.let { key ->
+        val period = AdhkarPeriod.fromKeyOrNull(key)
+        if (period != null) {
+            ConfirmDialog(
+                title = "الإشعارات غير مسموحة",
+                message = "لم يُسمح للتطبيق بعرض الإشعارات، لذلك لن يصل ${reminderTitle(period)}.\n\nيمكنك تفعيلها من إعدادات التطبيق ← الإشعارات، ثم العودة لتشغيل التذكير.",
+                confirmLabel = "فتح الإعدادات",
+                dismissLabel = "لاحقًا",
+                icon = Icons.Rounded.NotificationsOff,
+                onConfirm = {
+                    deniedPeriod = null
+                    pendingAfterSettingsPeriod = key
+                    openNotificationSettings(context)
+                },
+                onDismiss = { deniedPeriod = null }
+            )
+        }
+    }
+}
+
+private fun reminderTitle(period: AdhkarPeriod): String = when (period) {
+    AdhkarPeriod.MORNING -> "تذكير أذكار الصباح"
+    AdhkarPeriod.EVENING -> "تذكير أذكار المساء"
+    AdhkarPeriod.MISCELLANEOUS -> ""
+}
+
+private fun openNotificationSettings(context: Context) {
+    val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+        data = Uri.fromParts("package", context.packageName, null)
+    }
+    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        }
+    } else {
+        details
+    }
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        context.startActivity(details)
     }
 }
 
@@ -489,10 +692,12 @@ private fun SettingsSwitchRow(
     subtitle: String,
     checked: Boolean? = null,
     enabled: Boolean = true,
-    onCheckedChange: ((Boolean) -> Unit)? = null
+    onCheckedChange: ((Boolean) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    switchTestTag: String? = null
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.45f)
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -519,6 +724,7 @@ private fun SettingsSwitchRow(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 enabled = enabled,
+                modifier = if (switchTestTag != null) Modifier.testTag(switchTestTag) else Modifier,
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
                     checkedTrackColor = MaterialTheme.colorScheme.primary
@@ -528,16 +734,18 @@ private fun SettingsSwitchRow(
     }
 }
 
+@Suppress("DEPRECATION") // The app is RTL-only: a plain left chevron is the intended "go to page" arrow.
 @Composable
 private fun SettingsNavigationRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
     tint: Color = MaterialTheme.colorScheme.primary,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 14.dp),

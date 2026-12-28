@@ -72,6 +72,19 @@ class ArabicTextTest {
         val millis = ZonedDateTime.of(2026, 3, 1, 10, 0, 0, 0, zone).toInstant().toEpochMilli()
         assertEquals("١ مارس ٢٠٢٦", ArabicText.formatDate(millis, zone))
     }
+
+    @Test
+    fun `formats time of day in twelve hour arabic`() {
+        assertEquals("١٢:٠٠ ص", ArabicText.formatTimeOfDay(0))
+        assertEquals("١:٠٥ ص", ArabicText.formatTimeOfDay(65))
+        assertEquals("٦:٣٠ ص", ArabicText.formatTimeOfDay(390))
+        assertEquals("١٢:٠٠ م", ArabicText.formatTimeOfDay(720))
+        assertEquals("٦:٠٠ م", ArabicText.formatTimeOfDay(1080))
+        assertEquals("١١:٥٩ م", ArabicText.formatTimeOfDay(1439))
+        // Out-of-range input is clamped to a valid time of day.
+        assertEquals("١٢:٠٠ ص", ArabicText.formatTimeOfDay(-10))
+        assertEquals("١١:٥٩ م", ArabicText.formatTimeOfDay(5000))
+    }
 }
 
 class HijriDateTest {

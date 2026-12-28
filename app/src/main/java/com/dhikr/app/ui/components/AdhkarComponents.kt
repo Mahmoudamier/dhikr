@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.Stars
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +52,7 @@ import com.dhikr.app.data.AdhkarItem
 import com.dhikr.app.data.AdhkarPeriod
 import com.dhikr.app.data.countOptionLabel
 
-/** Pill switcher between أذكار الصباح and أذكار المساء, shared by the page and the goal picker. */
+/** Pill switcher between the three adhkar sections, shared by the page and the goal picker. */
 @Composable
 fun PeriodSwitcher(
     selected: AdhkarPeriod,
@@ -100,10 +101,10 @@ fun PeriodSwitcher(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = if (period == AdhkarPeriod.MORNING) {
-                                Icons.Rounded.WbSunny
-                            } else {
-                                Icons.Rounded.NightsStay
+                            imageVector = when (period) {
+                                AdhkarPeriod.MORNING -> Icons.Rounded.WbSunny
+                                AdhkarPeriod.EVENING -> Icons.Rounded.NightsStay
+                                AdhkarPeriod.MISCELLANEOUS -> Icons.Rounded.Stars
                             },
                             contentDescription = null,
                             modifier = Modifier.size(17.dp)
@@ -123,8 +124,9 @@ fun PeriodSwitcher(
 }
 
 /**
- * Lets the user pick any adhkar (morning or evening, with its count) as the goal of the counter.
- * Multi-count adhkar such as at-tahleel appear once per allowed count.
+ * Lets the user pick any adhkar (morning, evening or misc, with its count) as the goal of the
+ * counter. Multi-count adhkar such as at-tahleel appear once per allowed count; open-ended adhkar
+ * have no fixed number and therefore no entry here.
  *
  * The heading and the period switcher stay fixed while only the list scrolls, so the cancel action
  * is always visible and the dialog never grows taller than the space above the navigation bar.
@@ -141,9 +143,7 @@ fun AdhkarGoalPickerDialog(
     // Switching the wird starts its list from the first dhikr instead of a shared scroll offset.
     LaunchedEffect(period) { listState.scrollToItem(0) }
 
-    val goals = AdhkarCatalog.items(period).flatMap { item ->
-        item.counts.map { count -> AdhkarGoal(item, count) }
-    }
+    val goals = AdhkarCatalog.goals(period)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -172,7 +172,7 @@ fun AdhkarGoalPickerDialog(
                     DialogHeading(
                         icon = Icons.AutoMirrored.Rounded.MenuBook,
                         title = "هدف من الأذكار",
-                        subtitle = "اختر ذكرًا؛ سيُضبط العدد المستهدف تلقائيًا."
+                        subtitle = "اختر ذكرًا من الأقسام الثلاثة؛ سيُضبط العدد المستهدف تلقائيًا."
                     )
                     Spacer(Modifier.height(14.dp))
                     PeriodSwitcher(selected = period, onSelect = { period = it })
@@ -187,11 +187,12 @@ fun AdhkarGoalPickerDialog(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         items(items = goals, key = { "${it.item.id}_${it.count}" }) { goal ->
+                            val count = goal.count ?: return@items
                             GoalRow(
                                 item = goal.item,
-                                count = goal.count,
-                                selected = linkedId == goal.item.id && linkedTarget == goal.count,
-                                onClick = { onSelect(goal) }
+                                count = count,
+                                selected = linkedId == goal.item.id && linkedTarget == count,
+                                onClick = { onSelect(AdhkarGoal(goal.item, count)) }
                             )
                         }
                     }

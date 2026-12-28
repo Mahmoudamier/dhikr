@@ -60,21 +60,27 @@ object ArabicText {
     fun formatProgress(current: Int, target: Int): String =
         "${formatNumber(current)} من ${formatNumber(target)}"
 
+    /** Example: ٦:٣٠ ص — 12-hour clock with Arabic-Indic digits. */
+    fun formatTimeOfDay(minuteOfDay: Int): String {
+        val minute = minuteOfDay.coerceIn(0, 1439)
+        val hour24 = minute / 60
+        val hour12 = when {
+            hour24 == 0 -> 12
+            hour24 > 12 -> hour24 - 12
+            else -> hour24
+        }
+        val mm = toArabicDigits((minute % 60).toString().padStart(2, '0'))
+        val period = if (hour24 < 12) "ص" else "م"
+        return "${toArabicDigits(hour12.toString())}:$mm $period"
+    }
+
     /** Example: ٢٧ ديسمبر ٢٠٢٦، ٣:٤٥ م */
     fun formatDateTime(timestamp: Long, zoneId: ZoneId = ZoneId.systemDefault()): String {
         val dateTime = Instant.ofEpochMilli(timestamp).atZone(zoneId)
         val day = toArabicDigits(dateTime.dayOfMonth.toString())
         val month = gregorianMonths[dateTime.monthValue - 1]
         val year = toArabicDigits(dateTime.year.toString())
-        val hour24 = dateTime.hour
-        val hour12 = when {
-            hour24 == 0 -> 12
-            hour24 > 12 -> hour24 - 12
-            else -> hour24
-        }
-        val minute = toArabicDigits(dateTime.minute.toString().padStart(2, '0'))
-        val period = if (hour24 < 12) "ص" else "م"
-        return "$day $month $year، ${toArabicDigits(hour12.toString())}:$minute $period"
+        return "$day $month $year، ${formatTimeOfDay(dateTime.hour * 60 + dateTime.minute)}"
     }
 
     /** Example: ٢٧ ديسمبر ٢٠٢٦ */

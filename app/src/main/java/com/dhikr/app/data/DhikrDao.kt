@@ -30,4 +30,8 @@ interface DhikrDao {
 
     @Query("DELETE FROM sessions WHERE id = :id")
     suspend fun deleteSession(id: Long)
+
+    /** Removes every saved session and returns how many rows were deleted. */
+    @Query("DELETE FROM sessions")
+    suspend fun deleteAllSessions(): Int
 }

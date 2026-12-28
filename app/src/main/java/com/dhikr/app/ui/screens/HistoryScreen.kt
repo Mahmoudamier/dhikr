@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Update
@@ -32,11 +33,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dhikr.app.data.SessionEntity
 import com.dhikr.app.data.goalReached
 import com.dhikr.app.ui.DhikrViewModel
+import com.dhikr.app.ui.components.ConfirmDialog
 import com.dhikr.app.ui.components.ContinueSessionFlow
 import com.dhikr.app.ui.components.DhikrTopBar
 import com.dhikr.app.ui.components.EmptyState
@@ -62,6 +69,7 @@ fun HistoryScreen(
 ) {
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val active by viewModel.active.collectAsStateWithLifecycle()
+    var showClearConfirm by rememberSaveable { mutableStateOf(false) }
 
     ContinueSessionFlow(
         viewModel = viewModel,
@@ -69,7 +77,34 @@ fun HistoryScreen(
         onOpenHome = onGoHome
     ) { requestContinue ->
         Column(modifier = Modifier.fillMaxSize()) {
-            DhikrTopBar(title = "السجل")
+            DhikrTopBar(
+                title = "السجل",
+                actions = {
+                    if (sessions.isNotEmpty()) {
+                        TextButton(
+                            onClick = { showClearConfirm = true },
+                            modifier = Modifier
+                                .heightIn(min = 40.dp)
+                                .testTag("history_clear"),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteSweep,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = "مسح السجل",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.error,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            )
 
             if (sessions.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -107,6 +142,23 @@ fun HistoryScreen(
                 }
             }
         }
+    }
+
+    if (showClearConfirm) {
+        ConfirmDialog(
+            title = "مسح السجل كله؟",
+            message = "سيتم حذف ${sessionCountLabel(sessions.size)} نهائيًا، ولا يمكن التراجع عن ذلك.\n\nلن يتأثر العداد الحالي في المسبحة.",
+            confirmLabel = "مسح الكل",
+            icon = Icons.Rounded.DeleteSweep,
+            destructive = true,
+            onConfirm = {
+                showClearConfirm = false
+                viewModel.clearHistory { removed ->
+                    onMessage(if (removed > 0) "تم مسح السجل" else "السجل فارغ أصلًا")
+                }
+            },
+            onDismiss = { showClearConfirm = false }
+        )
     }
 }
 

@@ -1,5 +1,6 @@
 package com.dhikr.app
 
+import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -49,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -66,7 +68,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.dhikr.app.data.AdhkarPeriod
 import com.dhikr.app.data.ThemeMode
+import com.dhikr.app.reminder.ReminderScheduler
 import com.dhikr.app.ui.DhikrViewModel
 import com.dhikr.app.ui.components.UpdateDialog
 import com.dhikr.app.ui.components.shouldShowDialog
@@ -78,6 +82,7 @@ import com.dhikr.app.ui.screens.SettingsScreen
 import com.dhikr.app.ui.screens.ThemesScreen
 import com.dhikr.app.ui.theme.Amiri
 import com.dhikr.app.ui.theme.DhikrTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -90,10 +95,28 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.auto(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
+        consumeReminderIntent(intent)
 
         setContent {
             DhikrRoot(viewModel)
         }
+    }
+
+    public override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeReminderIntent(intent)
+    }
+
+    /** Opens the matching wird when the activity is launched from a reminder notification. */
+    private fun consumeReminderIntent(intent: Intent?) {
+        val key = intent?.getStringExtra(EXTRA_OPEN_PERIOD) ?: return
+        intent.removeExtra(EXTRA_OPEN_PERIOD)
+        AdhkarPeriod.fromKeyOrNull(key)?.let { viewModel.requestPeriod(it) }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_PERIOD = "com.dhikr.app.extra.OPEN_PERIOD"
     }
 }
 
@@ -117,10 +140,18 @@ private fun DhikrRoot(viewModel: DhikrViewModel) {
     val settingsState by viewModel.settings.collectAsStateWithLifecycle()
     val settings = settingsState
     val systemDark = isSystemInDarkTheme()
+    val context = LocalContext.current
     val isDark = when (settings?.themeMode) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
         ThemeMode.SYSTEM, null -> systemDark
+    }
+
+    // Reminder alarms are re-armed once per process start from the saved settings. This heals any
+    // alarm the system may have dropped (force-stop, restored backup, fresh install of an update).
+    LaunchedEffect(settingsState != null) {
+        val loaded = settingsState ?: return@LaunchedEffect
+        ReminderScheduler.syncAll(context.applicationContext, loaded)
     }
 
     DhikrTheme(darkTheme = isDark) {
@@ -181,6 +212,18 @@ private fun DhikrNavHost(viewModel: DhikrViewModel, isDark: Boolean) {
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         updateManager.onForeground()
+    }
+
+    // A reminder notification asks for a specific wird: switch to the adhkar tab; the adhkar page
+    // then selects the requested period and clears the request. The effect waits for the NavHost to
+    // attach its graph (the first back-stack entry) so a cold start from a notification never
+    // navigates before the graph exists.
+    val requestedPeriod by viewModel.requestedPeriod.collectAsStateWithLifecycle()
+    LaunchedEffect(requestedPeriod) {
+        if (requestedPeriod != null) {
+            navController.currentBackStackEntryFlow.first()
+            navController.navigateTab(DhikrRoute.ADHKAR.route)
+        }
     }
 
     Scaffold(

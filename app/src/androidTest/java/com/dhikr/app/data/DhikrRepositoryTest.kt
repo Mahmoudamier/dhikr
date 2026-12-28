@@ -568,4 +568,92 @@ class DhikrRepositoryTest {
         assertTrue(saved.isCompleted)
         assertEquals("morning:5", repo.active.value.dhikrId)
     }
+
+    @Test
+    fun openEndedDhikrRunsWithoutATargetAndStillCounts() = runBlocking {
+        val active = repo.applyDhikrGoal("misc:1", "أستغفر الله وأتوب إليه", "أذكار متنوعة", null)
+
+        assertEquals("misc:1", active.dhikrId)
+        assertNull(active.target)
+        assertFalse(active.hasTarget())
+        assertFalse(active.goalReached())
+
+        repeat(5) { repo.increment() }
+        val after = repo.active.value
+        assertEquals(5, after.count)
+        assertNull(after.target)
+        assertFalse(after.goalReached())
+
+        val onDisk = repo.currentActiveFromDisk()!!
+        assertEquals(5, onDisk.count)
+        assertNull(onDisk.target)
+
+        // Saving an open-ended dhikr works like any other session.
+        val id = repo.saveSession("أستغفر الله وأتوب إليه", "أذكار متنوعة", asNew = false)
+        assertTrue(id > 0)
+        val saved = savedSessions().single()
+        assertEquals(5, saved.count)
+        assertNull(saved.target)
+        assertFalse(saved.isCompleted)
+    }
+
+    @Test
+    fun switchingBetweenOpenEndedAndFixedDhikrUpdatesTarget() = runBlocking {
+        repo.applyDhikrGoal("misc:1", "أستغفر الله وأتوب إليه", "أذكار متنوعة", null)
+        repo.increment()
+
+        val fixed = repo.applyDhikrGoal("misc:2", "سبحان الله وبحمده", "أذكار متنوعة", 100)
+        assertEquals("misc:2", fixed.dhikrId)
+        assertEquals(100, fixed.target)
+        assertEquals(0, fixed.count)
+
+        val openAgain = repo.applyDhikrGoal("misc:1", "أستغفر الله وأتوب إليه", "أذكار متنوعة", null)
+        assertEquals("misc:1", openAgain.dhikrId)
+        assertNull(openAgain.target)
+    }
+
+    @Test
+    fun clearHistoryDeletesEverySessionAndDetachesTheLiveCounter() = runBlocking {
+        repeat(5) { repo.increment() }
+        repo.saveSession("الأول", "", asNew = true)
+        repo.startNewSession(33)
+        repeat(7) { repo.increment() }
+        repo.saveSession("الثاني", "", asNew = true)
+        repo.increment() // the linked session is now at 8
+        assertEquals(2, savedSessions().size)
+        assertNotNull(repo.active.value.linkedSessionId)
+
+        val removed = repo.clearHistory()
+
+        assertEquals(2, removed)
+        assertTrue(savedSessions().isEmpty())
+        val active = repo.active.value
+        assertEquals(8, active.count)
+        assertNull(active.linkedSessionId)
+        assertEquals("الثاني", active.title)
+        val onDisk = repo.currentActiveFromDisk()!!
+        assertNull(onDisk.linkedSessionId)
+        assertEquals(8, onDisk.count)
+
+        // A second clear on an empty history removes nothing and changes nothing.
+        assertEquals(0, repo.clearHistory())
+        assertEquals(8, repo.active.value.count)
+    }
+
+    @Test
+    fun clearHistoryWithAnUnlinkedCounterLeavesItUntouched() = runBlocking {
+        repeat(3) { repo.increment() }
+        repo.saveSession("محفوظ", "", asNew = true)
+        repo.startNewSession(33)
+        repeat(2) { repo.increment() }
+        assertEquals(1, savedSessions().size)
+
+        val removed = repo.clearHistory()
+
+        assertEquals(1, removed)
+        assertTrue(savedSessions().isEmpty())
+        assertEquals(2, repo.active.value.count)
+        assertNull(repo.active.value.linkedSessionId)
+        assertEquals("", repo.active.value.title)
+    }
 }

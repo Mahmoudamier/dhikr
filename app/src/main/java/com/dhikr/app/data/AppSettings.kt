@@ -54,11 +54,31 @@ data class AppSettings(
     val showHijriDate: Boolean = false,
     val hijriOffsetDays: Int = 0,
     val showTitle: Boolean = false,
-    val defaultTarget: Int? = 33
+    val defaultTarget: Int? = 33,
+    // Daily adhkar reminders: off by default, each with its own time (minutes from midnight).
+    val reminderMorningEnabled: Boolean = false,
+    val reminderMorningMinute: Int = 390, // 06:30
+    val reminderEveningEnabled: Boolean = false,
+    val reminderEveningMinute: Int = 1080 // 18:00
 ) {
     companion object {
         val DEFAULT = AppSettings()
     }
+}
+
+/** Only morning and evening have reminders; the misc library has no schedule. */
+val REMINDER_PERIODS: List<AdhkarPeriod> = listOf(AdhkarPeriod.MORNING, AdhkarPeriod.EVENING)
+
+fun AppSettings.isReminderEnabled(period: AdhkarPeriod): Boolean = when (period) {
+    AdhkarPeriod.MORNING -> reminderMorningEnabled
+    AdhkarPeriod.EVENING -> reminderEveningEnabled
+    AdhkarPeriod.MISCELLANEOUS -> false
+}
+
+fun AppSettings.reminderMinute(period: AdhkarPeriod): Int = when (period) {
+    AdhkarPeriod.MORNING -> reminderMorningMinute
+    AdhkarPeriod.EVENING -> reminderEveningMinute
+    AdhkarPeriod.MISCELLANEOUS -> 0
 }
 
 object DhikrLimits {

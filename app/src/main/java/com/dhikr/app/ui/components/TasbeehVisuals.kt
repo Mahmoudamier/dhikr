@@ -4,11 +4,13 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -231,35 +233,50 @@ fun TasbeehTapArea(
             },
         contentAlignment = Alignment.Center
     ) {
-        val hintSpace = if (showHint) 28.dp else 0.dp
-        val diameter = minOf(maxWidth, (maxHeight - hintSpace).coerceAtLeast(120.dp))
+        // The hint sits under the medallion with a generous, fixed gap. Both live in one centred
+        // column, so the medallion and the hint always share the same vertical axis and can never
+        // overlap, whatever the screen height or font scale.
+        val hintBlock = if (showHint) HINT_GAP + HINT_HEIGHT else 0.dp
+        val diameter = minOf(maxWidth, (maxHeight - hintBlock).coerceAtLeast(120.dp))
             .coerceAtMost(340.dp)
 
-        TasbeehVisual(
-            theme = theme,
-            count = count,
-            target = target,
-            isDark = isDark,
-            modifier = Modifier
-                .size(diameter)
-                .graphicsLayer {
-                    scaleX = bounce.value
-                    scaleY = bounce.value
-                }
-        )
-
-        if (showHint) {
-            Text(
-                text = "اضغط في أي مكان للعدّ",
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            TasbeehVisual(
+                theme = theme,
+                count = count,
+                target = target,
+                isDark = isDark,
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .height(24.dp),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+                    .size(diameter)
+                    .testTag("tasbeeh_visual")
+                    .graphicsLayer {
+                        scaleX = bounce.value
+                        scaleY = bounce.value
+                    }
             )
+            if (showHint) {
+                Spacer(Modifier.height(HINT_GAP))
+                Text(
+                    text = "اضغط في أي مكان للعدّ",
+                    modifier = Modifier
+                        .heightIn(min = HINT_HEIGHT)
+                        .testTag("tasbeeh_hint"),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+            }
         }
     }
 }
+
+private val HINT_GAP = 42.dp
+private val HINT_HEIGHT = 24.dp
 
 /**
  * Draws the medallion of [theme] with progress ring and beads. Defaults to filling the current

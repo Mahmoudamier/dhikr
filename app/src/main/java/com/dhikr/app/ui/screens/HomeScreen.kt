@@ -38,6 +38,8 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -88,6 +90,7 @@ import com.dhikr.app.data.AdhkarGoal
 import com.dhikr.app.data.AdhkarItem
 import com.dhikr.app.data.AppSettings
 import com.dhikr.app.data.countOptionLabel
+import com.dhikr.app.data.goalCountPhrase
 import com.dhikr.app.data.goalReached
 import com.dhikr.app.data.hasTarget
 import com.dhikr.app.data.progressFraction
@@ -154,15 +157,9 @@ fun HomeScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             TopAppBar(
-                title = {
-                    Text(
-                        text = "ذِكْر",
-                        fontFamily = Amiri,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 34.sp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                },
+                // No wordmark here: the home screen stays calm, with only the two actions on the
+                // leading side (the end side in RTL) and the tasbeeh as the single focal point.
+                title = {},
                 actions = {
                     FilledTonalButton(
                         onClick = { showScreenOffInfo = true },
@@ -261,7 +258,17 @@ fun HomeScreen(
                         item = linkedDhikr,
                         active = active,
                         expanded = dhikrExpanded,
-                        onToggle = { dhikrExpanded = !dhikrExpanded }
+                        onToggle = { dhikrExpanded = !dhikrExpanded },
+                        onNavigate = { target ->
+                            viewModel.applyDhikrGoal(
+                                dhikrId = target.id,
+                                title = target.title,
+                                description = target.period.title,
+                                target = target.counts.firstOrNull()
+                            ) {
+                                onMessage("تم ربط الهدف بذكر «${target.title}»")
+                            }
+                        }
                     )
                     Spacer(Modifier.height(8.dp))
                 }
@@ -364,7 +371,7 @@ fun HomeScreen(
     if (pendingGoal != null) {
         ConfirmDialog(
             title = "بدء عدّ «${pendingGoal.item.title}»؟",
-            message = "سيُحفظ تقدّمك الحالي (${ArabicText.formatNumber(active.count)}) في السجل، ثم يبدأ عدّ هذا الذكر من الصفر بعدد ${ArabicText.formatNumber(pendingGoal.count)}.",
+            message = "سيُحفظ تقدّمك الحالي (${ArabicText.formatNumber(active.count)}) في السجل، ثم يبدأ عدّ هذا الذكر من الصفر ${goalCountPhrase(pendingGoal.count)}.",
             confirmLabel = "ابدأ العدّ",
             icon = Icons.AutoMirrored.Rounded.MenuBook,
             onConfirm = {
@@ -509,7 +516,11 @@ private fun TitleHeader(active: ActiveSessionEntity, onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (active.title.isBlank()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Icon(
                     imageVector = Icons.Rounded.Edit,
                     contentDescription = null,
@@ -524,16 +535,17 @@ private fun TitleHeader(active: ActiveSessionEntity, onClick: () -> Unit) {
                 )
             }
         } else {
-            Row(
+            // The title itself sits exactly on the screen's centre axis: symmetric horizontal padding
+            // reserves room for the edit pencil, which stays pinned to the end (left in RTL).
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 26.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = active.title,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.testTag("home_title"),
                     fontFamily = Amiri,
                     fontWeight = FontWeight.Bold,
                     fontSize = 25.sp,
@@ -543,11 +555,12 @@ private fun TitleHeader(active: ActiveSessionEntity, onClick: () -> Unit) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.width(6.dp))
                 Icon(
                     imageVector = Icons.Rounded.Edit,
                     contentDescription = "تعديل العنوان",
-                    modifier = Modifier.size(15.dp),
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .size(15.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                 )
             }
@@ -787,24 +800,30 @@ private fun HomeActionButton(
 
 /**
  * Shown on the home screen while the counter is linked to one of the adhkar. Same card language as
- * the rest of the app (26dp corners, active primary border); the text is collapsed to three lines
- * and only offers "عرض النص كاملًا" when it is actually clipped. While expanded the home column
- * scrolls so the full text stays readable.
+ * the rest of the app (26dp corners, active primary border). The name, the section/count line,
+ * the dhikr text and the previous/next controls all sit on one centred vertical axis, matching the
+ * medallion and the hint below. The text is collapsed to three lines and only offers
+ * "عرض النص كاملًا" when it is actually clipped; while expanded the home column scrolls so the
+ * full text stays readable.
  */
+@Suppress("DEPRECATION") // The app is RTL-only: plain left/right arrows are intended (no auto-mirroring).
 @Composable
 private fun LinkedDhikrCard(
     item: AdhkarItem,
     active: ActiveSessionEntity,
     expanded: Boolean,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    onNavigate: (AdhkarItem) -> Unit
 ) {
     val reached = active.goalReached()
+    val previous = AdhkarCatalog.previous(item)
+    val next = AdhkarCatalog.next(item)
     // For multi-count adhkar (e.g. at-tahleel: 10 or 100) show the count that is actually linked
-    // instead of the generic "١٠ مرات أو ١٠٠ مرة" label.
-    val countText = if (item.counts.size > 1) {
-        countOptionLabel(active.target ?: item.defaultCount)
-    } else {
-        item.countLabel
+    // instead of the generic "١٠ مرات أو ١٠٠ مرة" label. Open-ended adhkar keep "بدون عدد محدد".
+    val countText = when {
+        !item.hasFixedCount -> item.countLabel
+        item.counts.size > 1 -> countOptionLabel(active.target ?: item.defaultCount)
+        else -> item.countLabel
     }
     // Measured from the collapsed layout so short adhkar (which already fit in three lines) do not
     // show a pointless expand toggle.
@@ -819,54 +838,53 @@ private fun LinkedDhikrCard(
         border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.75f))
     ) {
         Column(
-            modifier = Modifier.padding(
-                start = 16.dp,
-                end = 16.dp,
-                top = 14.dp,
-                bottom = if (showToggle) 6.dp else 14.dp
-            )
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.MenuBook,
-                            contentDescription = null,
-                            modifier = Modifier.size(17.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-                Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(30.dp)
+            ) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = "${item.period.title} • $countText",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (reached) {
-                    Spacer(Modifier.width(8.dp))
-                    LinkedGoalReachedChip()
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = item.title,
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = "${item.period.title} • $countText",
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (reached) {
+                Spacer(Modifier.height(8.dp))
+                LinkedGoalReachedChip()
+            }
+            Spacer(Modifier.height(12.dp))
             Text(
                 text = item.text,
+                modifier = Modifier.fillMaxWidth(),
                 style = TextStyle(
                     fontFamily = Amiri,
                     fontWeight = FontWeight.Normal,
@@ -875,7 +893,7 @@ private fun LinkedDhikrCard(
                     letterSpacing = 0.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Start,
+                textAlign = TextAlign.Center,
                 maxLines = if (expanded) Int.MAX_VALUE else 3,
                 overflow = TextOverflow.Ellipsis,
                 onTextLayout = { layout -> if (!expanded) textClipped = layout.hasVisualOverflow }
@@ -899,6 +917,75 @@ private fun LinkedDhikrCard(
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
+            }
+            Spacer(Modifier.height(4.dp))
+            // Previous/next inside the same section. When the target is reached, "الذكر التالي"
+            // is emphasised as the natural continuation of the wird.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LinkedNavButton(
+                    label = "السابق",
+                    icon = Icons.Rounded.KeyboardArrowRight,
+                    enabled = previous != null,
+                    onClick = { previous?.let(onNavigate) },
+                    modifier = Modifier.testTag("linked_dhikr_prev")
+                )
+                LinkedNavButton(
+                    label = if (reached && next != null) "الذكر التالي" else "التالي",
+                    icon = Icons.Rounded.KeyboardArrowLeft,
+                    iconAfter = true,
+                    emphasized = reached && next != null,
+                    enabled = next != null,
+                    onClick = { next?.let(onNavigate) },
+                    modifier = Modifier.testTag("linked_dhikr_next")
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinkedNavButton(
+    label: String,
+    icon: ImageVector,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconAfter: Boolean = false,
+    emphasized: Boolean = false
+) {
+    val container = if (emphasized) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+    val content = when {
+        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+        emphasized -> MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.primary
+    }
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 40.dp),
+        shape = RoundedCornerShape(50),
+        color = container,
+        contentColor = content
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                horizontal = if (emphasized) 14.dp else 10.dp,
+                vertical = 6.dp
+            ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (!iconAfter) {
+                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(2.dp))
+            }
+            Text(text = label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            if (iconAfter) {
+                Spacer(Modifier.width(2.dp))
+                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
             }
         }
     }
