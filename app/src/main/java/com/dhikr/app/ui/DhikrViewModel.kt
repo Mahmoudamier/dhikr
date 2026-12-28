@@ -59,6 +59,21 @@ class DhikrViewModel(application: Application) : AndroidViewModel(application) {
         _requestedPeriod.value = null
     }
 
+    /**
+     * Set when a shortcut widget (or a launch intent) asks for a specific bottom-bar tab.
+     * The navigation host consumes it, switches tab and clears the request.
+     */
+    private val _requestedRoute = MutableStateFlow<String?>(null)
+    val requestedRoute: StateFlow<String?> = _requestedRoute.asStateFlow()
+
+    fun requestRoute(route: String) {
+        _requestedRoute.value = route
+    }
+
+    fun consumeRequestedRoute() {
+        _requestedRoute.value = null
+    }
+
     fun handleTap(settings: AppSettings) = graph.handleTap(settings)
 
     fun updateTarget(target: Int?) {

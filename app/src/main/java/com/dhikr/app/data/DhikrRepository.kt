@@ -70,6 +70,45 @@ class DhikrRepository(
         next
     }
 
+    /** Totals shown by the «حصيلة الذكر» widget: every dhikr ever counted, and the sessions kept. */
+    data class Totals(val totalCount: Long, val sessions: Int)
+
+    /**
+     * Lifetime totals without double counting: a linked session is the same data as the live
+     * counter, so its count is already in the saved sum; an unlinked non-empty counter is counted
+     * as one more session on top of the saved ones.
+     */
+    suspend fun totals(): Totals {
+        val current = _active.value
+        val savedSum = dao.totalSavedCount()
+        val savedCount = dao.savedSessionCount()
+        return if (current.linkedSessionId != null) {
+            Totals(savedSum, savedCount)
+        } else {
+            Totals(savedSum + current.count, savedCount + if (current.count > 0) 1 else 0)
+        }
+    }
+
+    /**
+     * Undoes one tap: lowers the count by one and never goes below zero. Exposed by the large
+     * widget's undo button so a stray tap does not force a full reset.
+     */
+    suspend fun decrement(): ActiveSessionEntity = mutex.withLock {
+        val previous = _active.value
+        if (previous.count <= 0) return@withLock previous
+        val now = System.currentTimeMillis()
+        var next = previous.copy(count = previous.count - 1, lastActivityAt = now)
+
+        db.withTransaction {
+            next = syncLinkedSession(next)
+            dao.upsertActive(next)
+        }
+
+        _active.value = next
+        notifyWidgets(next)
+        next
+    }
+
     /** Sets a manual target. Any link to an adhkar entry is released, since the goal is now custom. */
     suspend fun updateTarget(target: Int?): ActiveSessionEntity = mutex.withLock {
         val normalized = target?.coerceIn(1, DhikrLimits.MAX_TARGET)
@@ -445,7 +484,9 @@ class DhikrRepository(
     )
 
     private fun notifyWidgets(active: ActiveSessionEntity) {
-        WidgetUpdater.updateAll(context, active)
+        // Fire-and-forget: widgets reload the live counter, lifetime totals and the date in a
+        // background coroutine, so a launcher hiccup can never delay or break a committed tap.
+        WidgetUpdater.refresh(context)
     }
 
     /** Reads the latest saved values synchronously from disk. Used only for diagnostics/tests. */

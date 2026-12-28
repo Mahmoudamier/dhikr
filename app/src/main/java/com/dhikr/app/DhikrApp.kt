@@ -84,14 +84,14 @@ class DhikrApp : Application() {
         Locale.setDefault(Locale.forLanguageTag("ar"))
         graph = AppGraph(this)
         // Keep home-screen widgets fresh right after process start / device reboot.
-        WidgetUpdater.updateAll(this, graph.repository.active.value)
+        WidgetUpdater.refresh(this)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         // Re-inflate widgets so day/night resources follow the system theme immediately.
         if (::graph.isInitialized) {
-            WidgetUpdater.updateAll(this, graph.repository.active.value)
+            WidgetUpdater.refresh(this)
         }
     }
 

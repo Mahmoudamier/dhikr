@@ -1,17 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">ذِكْر</string>
+    <!-- Counter widgets -->
     <string name="widget_small_label">ذِكْر — المسبحة الصغيرة</string>
-    <string name="widget_small_description">عداد واضح وزر زيادة سريع في مساحة صغيرة.</string>
+    <string name="widget_small_description">عداد كبير وزر زيادة في مربّع صغير.</string>
+    <string name="widget_strip_label">ذِكْر — شريط المسبحة</string>
+    <string name="widget_strip_description">شريط رفيع: العدد واسم الذكر والتقدّم وزر الزيادة.</string>
     <string name="widget_medium_label">ذِكْر — المسبحة المتوسطة</string>
-    <string name="widget_medium_description">العدد واسم الذكر والتقدم نحو الهدف.</string>
-    <string name="widget_custom_label">ذِكْر — المسبحة القابلة للتخصيص</string>
-    <string name="widget_custom_description">تصميم غني يتكيف مع حجم الويدجت والوضع الفاتح أو الداكن.</string>
+    <string name="widget_medium_description">العدد واسم الذكر والتقدّم نحو الهدف.</string>
+    <string name="widget_custom_label">ذِكْر — المسبحة الكبيرة</string>
+    <string name="widget_custom_description">عداد كبير بحبات تقدّم، وزر تراجع، واختصار لوضع الذكر.</string>
+    <!-- Informational and shortcut widgets -->
+    <string name="widget_adhkar_label">ذِكْر — ورد اليوم</string>
+    <string name="widget_adhkar_description">ذكر من ورد الصباح أو المساء يتجدّد كل يوم، والضغط يفتح الورد.</string>
+    <string name="widget_hijri_label">ذِكْر — التاريخ الهجري</string>
+    <string name="widget_hijri_description">التاريخ الهجري وكم بقي على أقرب مناسبة.</string>
+    <string name="widget_stats_label">ذِكْر — حصيلة الذكر</string>
+    <string name="widget_stats_description">إجمالي أذكارك وعدد جلساتك المحفوظة.</string>
+    <string name="widget_shortcuts_label">ذِكْر — اختصارات سريعة</string>
+    <string name="widget_shortcuts_description">أربعة اختصارات: المسبحة، وضع الذكر، الأذكار، السجل.</string>
+    <!-- Shared widget texts -->
     <string name="widget_default_title">ذِكْر</string>
+    <string name="widget_preview_title">الاستغفار</string>
     <string name="widget_add_description">زيادة العداد</string>
+    <string name="widget_undo_description">إنقاص العداد بواحد</string>
     <string name="widget_open_description">فتح تطبيق ذِكْر</string>
     <string name="widget_zero_description">العدد الحالي صفر</string>
     <string name="widget_completed">تم الهدف</string>
     <string name="widget_goal_label">الهدف</string>
     <string name="widget_continue_hint">اضغط + للذكر</string>
+    <string name="widget_screenoff_description">فتح وضع الذكر</string>
+    <!-- Adhkar widget -->
+    <string name="widget_adhkar_morning">ورد الصباح</string>
+    <string name="widget_adhkar_evening">ورد المساء</string>
+    <string name="widget_adhkar_hint">اضغط للقراءة</string>
+    <string name="widget_adhkar_preview_text">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ.</string>
+    <string name="widget_adhkar_preview_title">التسبيح</string>
+    <string name="widget_adhkar_preview_count">١٠٠ مرة</string>
+    <!-- Hijri widget -->
+    <string name="widget_hijri_label_small">التاريخ الهجري</string>
+    <string name="widget_hijri_preview_day">١٩</string>
+    <string name="widget_hijri_preview_month">رجب ١٤٤٨ هـ</string>
+    <string name="widget_hijri_preview_weekday">الاثنين</string>
+    <string name="widget_hijri_preview_occasion">باقي ٨ أيام على الإسراء والمعراج</string>
+    <string name="widget_hijri_no_occasion">لا مناسبة قريبة</string>
+    <!-- Stats widget -->
+    <string name="widget_stats_title">حصيلة الذكر</string>
+    <string name="widget_stats_preview_total">١٢٬٤٥٠</string>
+    <string name="widget_stats_preview_sessions">٣٤ جلسة</string>
+    <!-- Shortcuts widget -->
+    <string name="widget_shortcut_home">المسبحة</string>
+    <string name="widget_shortcut_screenoff">وضع الذكر</string>
+    <string name="widget_shortcut_adhkar">الأذكار</string>
+    <string name="widget_shortcut_history">السجل</string>
 </resources>

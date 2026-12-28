@@ -14,4 +14,6 @@
     <color name="widget_stroke">#2D3F37</color>
     <color name="widget_soft">#1C3B31</color>
     <color name="widget_on_soft">#A8DDC7</color>
+    <color name="widget_bead_empty">#33473E</color>
+    <color name="widget_ripple">#2E7FC8AC</color>
 </resources>

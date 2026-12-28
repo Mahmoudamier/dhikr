@@ -5,7 +5,7 @@
     android:maxResizeHeight="420dp"
     android:maxResizeWidth="480dp"
     android:minHeight="180dp"
-    android:minResizeHeight="130dp"
+    android:minResizeHeight="160dp"
     android:minResizeWidth="210dp"
     android:minWidth="250dp"
     android:previewLayout="@layout/widget_custom"

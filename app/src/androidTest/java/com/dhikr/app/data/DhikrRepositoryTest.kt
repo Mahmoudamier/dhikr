@@ -656,4 +656,87 @@ class DhikrRepositoryTest {
         assertNull(repo.active.value.linkedSessionId)
         assertEquals("", repo.active.value.title)
     }
+
+    // ── Lifetime totals (the «حصيلة الذكر» widget) ────────────────────────────
+
+    @Test
+    fun totalsCombineSavedSessionsWithTheUnlinkedCounterWithoutDoubleCounting() = runBlocking {
+        assertEquals(DhikrRepository.Totals(0L, 0), repo.totals())
+
+        repeat(5) { repo.increment() }
+        assertEquals(DhikrRepository.Totals(5L, 1), repo.totals())
+
+        // Saving links the counter to the saved row: the same five taps, still one session.
+        repo.saveSession("ذكر", "", asNew = false)
+        assertEquals(DhikrRepository.Totals(5L, 1), repo.totals())
+
+        repeat(2) { repo.increment() }
+        assertEquals(DhikrRepository.Totals(7L, 1), repo.totals())
+
+        // A fresh empty counter adds nothing to the lifetime totals.
+        repo.startNewSession(33)
+        assertEquals(DhikrRepository.Totals(7L, 1), repo.totals())
+
+        repeat(3) { repo.increment() }
+        assertEquals(DhikrRepository.Totals(10L, 2), repo.totals())
+
+        // Resetting drops the live counter's 3 taps but keeps everything saved in history.
+        repo.resetCounter()
+        assertEquals(DhikrRepository.Totals(7L, 1), repo.totals())
+
+        // Clearing history empties the saved sum while an unlinked counter stays counted.
+        repeat(4) { repo.increment() }
+        assertEquals(DhikrRepository.Totals(11L, 2), repo.totals())
+        repo.clearHistory()
+        assertEquals(DhikrRepository.Totals(4L, 1), repo.totals())
+    }
+
+    // ── Undo (the large widget's «−» button) ──────────────────────────────────
+
+    @Test
+    fun decrementLowersTheCountButNeverGoesBelowZero() = runBlocking {
+        val atZero = repo.active.value
+        val unchanged = repo.decrement()
+        assertEquals(0, unchanged.count)
+        assertEquals(atZero.lastActivityAt, unchanged.lastActivityAt)
+        assertEquals(atZero, repo.active.value)
+
+        repeat(3) { repo.increment() }
+        val lowered = repo.decrement()
+        assertEquals(2, lowered.count)
+        assertEquals(2, repo.active.value.count)
+        assertEquals(2, repo.currentActiveFromDisk()!!.count)
+
+        repeat(2) { repo.decrement() }
+        assertEquals(0, repo.active.value.count)
+        assertEquals(0, repo.currentActiveFromDisk()!!.count)
+        val extra = repo.decrement()
+        assertEquals(0, extra.count)
+    }
+
+    @Test
+    fun decrementKeepsALinkedSavedSessionInSync() = runBlocking {
+        repo.updateTarget(10)
+        repeat(4) { repo.increment() }
+        val id = repo.saveSession("ذكر", "", asNew = false)
+        assertFalse(savedSessions().single().isCompleted)
+
+        repo.increment()
+        repo.decrement()
+        delay(5)
+        var saved = savedSessions().single()
+        assertEquals(id, saved.id)
+        assertEquals(4, saved.count)
+        assertEquals(4, repo.active.value.count)
+        assertEquals(DhikrRepository.Totals(4L, 1), repo.totals())
+
+        // Undoing past the target clears the completion flag on the saved session too.
+        repeat(4) { repo.decrement() }
+        delay(5)
+        saved = savedSessions().single()
+        assertEquals(0, saved.count)
+        assertFalse(saved.isCompleted)
+        assertEquals(0, repo.active.value.count)
+        assertEquals(id, repo.currentActiveFromDisk()!!.linkedSessionId)
+    }
 }

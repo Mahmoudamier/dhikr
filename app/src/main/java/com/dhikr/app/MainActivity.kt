@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.auto(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
-        consumeReminderIntent(intent)
+        consumeLaunchIntent(intent)
 
         setContent {
             DhikrRoot(viewModel)
@@ -105,18 +105,34 @@ class MainActivity : ComponentActivity() {
     public override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        consumeReminderIntent(intent)
+        consumeLaunchIntent(intent)
     }
 
-    /** Opens the matching wird when the activity is launched from a reminder notification. */
-    private fun consumeReminderIntent(intent: Intent?) {
-        val key = intent?.getStringExtra(EXTRA_OPEN_PERIOD) ?: return
-        intent.removeExtra(EXTRA_OPEN_PERIOD)
-        AdhkarPeriod.fromKeyOrNull(key)?.let { viewModel.requestPeriod(it) }
+    /**
+     * Opens the screen a widget or a reminder notification asked for: a specific wird (morning or
+     * evening adhkar) or a bottom-bar tab (history, adhkar, home).
+     */
+    private fun consumeLaunchIntent(intent: Intent?) {
+        val periodKey = intent?.getStringExtra(EXTRA_OPEN_PERIOD)
+        if (periodKey != null) {
+            intent.removeExtra(EXTRA_OPEN_PERIOD)
+            AdhkarPeriod.fromKeyOrNull(periodKey)?.let { viewModel.requestPeriod(it) }
+        }
+        val tab = intent?.getStringExtra(EXTRA_OPEN_TAB)
+        if (tab != null) {
+            intent.removeExtra(EXTRA_OPEN_TAB)
+            if (tab == TAB_HISTORY || tab == TAB_ADHKAR || tab == TAB_HOME) {
+                viewModel.requestRoute(tab)
+            }
+        }
     }
 
     companion object {
         const val EXTRA_OPEN_PERIOD = "com.dhikr.app.extra.OPEN_PERIOD"
+        const val EXTRA_OPEN_TAB = "com.dhikr.app.extra.OPEN_TAB"
+        const val TAB_HOME = "home"
+        const val TAB_ADHKAR = "adhkar"
+        const val TAB_HISTORY = "history"
     }
 }
 
@@ -224,6 +240,15 @@ private fun DhikrNavHost(viewModel: DhikrViewModel, isDark: Boolean) {
             navController.currentBackStackEntryFlow.first()
             navController.navigateTab(DhikrRoute.ADHKAR.route)
         }
+    }
+
+    // A home-screen shortcut widget can ask for a specific tab (history, adhkar, home).
+    val requestedRoute by viewModel.requestedRoute.collectAsStateWithLifecycle()
+    LaunchedEffect(requestedRoute) {
+        val route = requestedRoute ?: return@LaunchedEffect
+        navController.currentBackStackEntryFlow.first()
+        viewModel.consumeRequestedRoute()
+        navController.navigateTab(route)
     }
 
     Scaffold(

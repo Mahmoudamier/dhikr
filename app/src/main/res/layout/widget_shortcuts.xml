@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_card"
+    android:gravity="center_vertical"
+    android:layoutDirection="rtl"
+    android:orientation="horizontal"
+    android:paddingLeft="8dp"
+    android:paddingTop="6dp"
+    android:paddingRight="8dp"
+    android:paddingBottom="6dp">
+
+    <LinearLayout
+        android:id="@+id/widget_shortcut_home"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
+
+        <ImageView
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/widget_icon_button_bg"
+            android:contentDescription="@string/widget_shortcut_home"
+            android:padding="7dp"
+            android:src="@drawable/ic_tasbeeh"
+            android:tint="@color/widget_accent" />
+
+        <TextView
+            android:id="@+id/widget_shortcut_home_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/tajawal_medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_shortcut_home"
+            android:textColor="@color/widget_muted"
+            android:textSize="10sp" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_shortcut_screenoff"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
+
+        <ImageView
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/widget_icon_button_bg"
+            android:contentDescription="@string/widget_shortcut_screenoff"
+            android:padding="7dp"
+            android:src="@drawable/ic_widget_moon"
+            android:tint="@color/widget_accent" />
+
+        <TextView
+            android:id="@+id/widget_shortcut_screenoff_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/tajawal_medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_shortcut_screenoff"
+            android:textColor="@color/widget_muted"
+            android:textSize="10sp" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_shortcut_adhkar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
+
+        <ImageView
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/widget_icon_button_bg"
+            android:contentDescription="@string/widget_shortcut_adhkar"
+            android:padding="7dp"
+            android:src="@drawable/ic_widget_book"
+            android:tint="@color/widget_accent" />
+
+        <TextView
+            android:id="@+id/widget_shortcut_adhkar_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/tajawal_medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_shortcut_adhkar"
+            android:textColor="@color/widget_muted"
+            android:textSize="10sp" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_shortcut_history"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
+
+        <ImageView
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/widget_icon_button_bg"
+            android:contentDescription="@string/widget_shortcut_history"
+            android:padding="7dp"
+            android:src="@drawable/ic_widget_history"
+            android:tint="@color/widget_accent" />
+
+        <TextView
+            android:id="@+id/widget_shortcut_history_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/tajawal_medium"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text="@string/widget_shortcut_history"
+            android:textColor="@color/widget_muted"
+            android:textSize="10sp" />
+
+    </LinearLayout>
+
+</LinearLayout>

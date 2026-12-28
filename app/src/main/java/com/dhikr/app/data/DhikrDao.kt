@@ -34,4 +34,12 @@ interface DhikrDao {
     /** Removes every saved session and returns how many rows were deleted. */
     @Query("DELETE FROM sessions")
     suspend fun deleteAllSessions(): Int
+
+    /** Sum of the counts of every saved session (used by the home-screen stats widget). */
+    @Query("SELECT COALESCE(SUM(count), 0) FROM sessions")
+    suspend fun totalSavedCount(): Long
+
+    /** Number of saved sessions in history. */
+    @Query("SELECT COUNT(*) FROM sessions")
+    suspend fun savedSessionCount(): Int
 }
