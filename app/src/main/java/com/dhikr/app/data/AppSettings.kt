@@ -16,9 +16,11 @@ enum class VibrationStrength(
     val durationMs: Long,
     val amplitude: Int
 ) {
-    LIGHT("light", "خفيف", 10L, 60),
-    MEDIUM("medium", "متوسط", 16L, 135),
-    STRONG("strong", "قوي", 26L, 220);
+    // Amplitudes and durations were raised in 1.1.2: on real phones the previous values felt too
+    // faint, especially the light and medium steps. STRONG now uses the vibrator's maximum (255).
+    LIGHT("light", "خفيف", 14L, 110),
+    MEDIUM("medium", "متوسط", 22L, 175),
+    STRONG("strong", "قوي", 34L, 255);
 
     companion object {
         fun fromKey(key: String?): VibrationStrength = entries.firstOrNull { it.key == key } ?: STRONG

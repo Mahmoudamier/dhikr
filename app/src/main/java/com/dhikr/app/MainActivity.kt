@@ -267,6 +267,7 @@ private fun DhikrNavHost(viewModel: DhikrViewModel, isDark: Boolean) {
                 SessionDetailScreen(
                     sessionId = sessionId,
                     viewModel = viewModel,
+                    isDark = isDark,
                     onBack = {
                         if (!navController.popBackStack()) {
                             navController.navigateTab(DhikrRoute.HISTORY.route)

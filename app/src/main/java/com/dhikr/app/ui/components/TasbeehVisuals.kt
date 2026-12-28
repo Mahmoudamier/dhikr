@@ -59,7 +59,7 @@ private val WarmCream = Color(0xFFFFF7E3)
 private val DeepGold = Color(0xFFD8B36A)
 private val BrightGold = Color(0xFFF0D394)
 
-private fun countColorFor(theme: TasbeehTheme, isDark: Boolean): Color = when (theme) {
+internal fun countColorFor(theme: TasbeehTheme, isDark: Boolean): Color = when (theme) {
     TasbeehTheme.CLASSIC -> WarmCream
     TasbeehTheme.MINIMAL -> if (isDark) Color(0xFFECF4EF) else Color(0xFF173D31)
     TasbeehTheme.GEOMETRIC -> WarmCream
@@ -68,13 +68,38 @@ private fun countColorFor(theme: TasbeehTheme, isDark: Boolean): Color = when (t
     TasbeehTheme.BEADS -> if (isDark) Color(0xFFF4EFE3) else Color(0xFF1B3A2F)
 }
 
-private fun ornamentColorFor(theme: TasbeehTheme, isDark: Boolean): Color = when (theme) {
+internal fun ornamentColorFor(theme: TasbeehTheme, isDark: Boolean): Color = when (theme) {
     TasbeehTheme.CLASSIC -> BrightGold
     TasbeehTheme.MINIMAL -> if (isDark) Color(0xFF8ED4B8) else Color(0xFF1F5C4A)
     TasbeehTheme.GEOMETRIC -> BrightGold
     TasbeehTheme.GLASS -> countColorFor(theme, isDark).copy(alpha = 0.65f)
     TasbeehTheme.LUXE -> if (isDark) Color(0xFFF2D28F) else Color(0xFFF0CF8C)
     TasbeehTheme.BEADS -> if (isDark) Color(0xFFF3C983) else Color(0xFFB5803E)
+}
+
+/**
+ * How large the count number is relative to the medallion diameter: fewer digits read bigger, and
+ * every theme has its own optical correction. Shared with the share-card renderer so the card's
+ * medallion looks exactly like the one on the home screen.
+ */
+internal fun countSizeFactor(theme: TasbeehTheme, digits: Int): Float {
+    val baseFactor = when {
+        digits <= 3 -> 0.30f
+        digits == 4 -> 0.25f
+        digits == 5 -> 0.21f
+        digits == 6 -> 0.18f
+        digits == 7 -> 0.16f
+        else -> 0.14f
+    }
+    val themeFactor = when (theme) {
+        TasbeehTheme.CLASSIC -> 1.0f
+        TasbeehTheme.MINIMAL -> 1.04f
+        TasbeehTheme.GEOMETRIC -> 0.82f
+        TasbeehTheme.GLASS -> 0.92f
+        TasbeehTheme.LUXE -> 0.88f
+        TasbeehTheme.BEADS -> 0.93f
+    }
+    return baseFactor * themeFactor
 }
 
 /** Static, non-interactive tasbeeh drawing used by the home tap area, theme cards and previews. */
@@ -94,23 +119,7 @@ fun TasbeehVisual(
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
         val diameter: Dp = minOf(maxWidth, maxHeight)
         val digits = countText.length
-        val baseFactor = when {
-            digits <= 3 -> 0.30f
-            digits == 4 -> 0.25f
-            digits == 5 -> 0.21f
-            digits == 6 -> 0.18f
-            digits == 7 -> 0.16f
-            else -> 0.14f
-        }
-        val themeFactor = when (theme) {
-            TasbeehTheme.CLASSIC -> 1.0f
-            TasbeehTheme.MINIMAL -> 1.04f
-            TasbeehTheme.GEOMETRIC -> 0.82f
-            TasbeehTheme.GLASS -> 0.92f
-            TasbeehTheme.LUXE -> 0.88f
-            TasbeehTheme.BEADS -> 0.93f
-        }
-        val fontSize = (diameter.value * baseFactor * themeFactor / fontScale).sp
+        val fontSize = (diameter.value * countSizeFactor(theme, digits) / fontScale).sp
         val ornamentWidth = (diameter.value * 0.20f).dp
         val ornamentHeight = (diameter.value * 0.045f).dp
 
@@ -148,19 +157,33 @@ fun TasbeehVisual(
 
 @Composable
 private fun OrnamentRule(color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val cy = size.height / 2f
-        val cx = size.width / 2f
-        val halfDiamond = size.height * 0.36f
-        val lineEnd = cx - halfDiamond * 1.9f
-        val lineStart = cx + halfDiamond * 1.9f
-        val stroke = size.height * 0.11f
-        drawLine(color.copy(alpha = 0.8f), Offset(0f, cy), Offset(lineEnd, cy), strokeWidth = stroke, cap = StrokeCap.Round)
-        drawLine(color.copy(alpha = 0.8f), Offset(lineStart, cy), Offset(size.width, cy), strokeWidth = stroke, cap = StrokeCap.Round)
-        drawDiamond(Offset(cx, cy), halfDiamond, color)
-        drawCircle(color.copy(alpha = 0.65f), radius = size.height * 0.12f, center = Offset(0f, cy))
-        drawCircle(color.copy(alpha = 0.65f), radius = size.height * 0.12f, center = Offset(size.width, cy))
-    }
+    Canvas(modifier) { drawOrnamentRule(color) }
+}
+
+/**
+ * The small line-diamond-line ornament that sits under the count. Defaults to the current drawing
+ * size; the share-card renderer passes an explicit centre and size so it can place it inside the
+ * card's medallion.
+ */
+internal fun DrawScope.drawOrnamentRule(
+    color: Color,
+    center: Offset = Offset(size.width / 2f, size.height / 2f),
+    width: Float = size.width,
+    height: Float = size.height
+) {
+    val cy = center.y
+    val cx = center.x
+    val halfDiamond = height * 0.36f
+    val lineEnd = cx - halfDiamond * 1.9f
+    val lineStart = cx + halfDiamond * 1.9f
+    val stroke = height * 0.11f
+    val left = cx - width / 2f
+    val right = cx + width / 2f
+    drawLine(color.copy(alpha = 0.8f), Offset(left, cy), Offset(lineEnd, cy), strokeWidth = stroke, cap = StrokeCap.Round)
+    drawLine(color.copy(alpha = 0.8f), Offset(lineStart, cy), Offset(right, cy), strokeWidth = stroke, cap = StrokeCap.Round)
+    drawDiamond(Offset(cx, cy), halfDiamond, color)
+    drawCircle(color.copy(alpha = 0.65f), radius = height * 0.12f, center = Offset(left, cy))
+    drawCircle(color.copy(alpha = 0.65f), radius = height * 0.12f, center = Offset(right, cy))
 }
 
 /**
@@ -238,10 +261,21 @@ fun TasbeehTapArea(
     }
 }
 
-private fun DrawScope.drawTasbeeh(theme: TasbeehTheme, isDark: Boolean, count: Int, target: Int?) {
-    val d = min(size.width, size.height)
-    val c = Offset(size.width / 2f, size.height / 2f)
-    val r = d / 2f
+/**
+ * Draws the medallion of [theme] with progress ring and beads. Defaults to filling the current
+ * drawing size; the share-card renderer passes its own [center] and [radius] to draw the exact same
+ * artwork at the card's scale.
+ */
+internal fun DrawScope.drawTasbeeh(
+    theme: TasbeehTheme,
+    isDark: Boolean,
+    count: Int,
+    target: Int?,
+    center: Offset = Offset(size.width / 2f, size.height / 2f),
+    radius: Float = min(size.width, size.height) / 2f
+) {
+    val c = center
+    val r = radius
     val hasTarget = target != null && target > 0
     val progress = if (hasTarget) (count.toFloat() / target!!.toFloat()).coerceIn(0f, 1f) else 0f
     val goalReached = hasTarget && progress >= 1f

@@ -86,7 +86,7 @@ fun ShareCardDialog(
         DialogHeading(
             icon = Icons.Rounded.Share,
             title = "مشاركة الإنجاز",
-            subtitle = "صورة أنيقة لجلسة الذكر جاهزة للمشاركة أو للحفظ في المعرض."
+            subtitle = "بطاقة إنجاز بنفس شكل مسبحتك في الصفحة الرئيسية، جاهزة للمشاركة أو للحفظ."
         )
         Spacer(Modifier.height(16.dp))
 

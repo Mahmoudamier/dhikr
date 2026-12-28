@@ -53,16 +53,16 @@ class Haptics(context: Context) {
         try {
             if (!v.hasVibrator()) return
             val first = when (strength) {
-                VibrationStrength.LIGHT -> 20L
-                VibrationStrength.MEDIUM -> 30L
-                VibrationStrength.STRONG -> 42L
+                VibrationStrength.LIGHT -> 26L
+                VibrationStrength.MEDIUM -> 38L
+                VibrationStrength.STRONG -> 54L
             }
-            val gap = 60L
-            val second = first + 12L
+            val gap = 70L
+            val second = first + 16L
             val timings = longArrayOf(0L, first, gap, second)
             if (v.hasAmplitudeControl()) {
                 val base = strength.amplitude
-                val amplitudes = intArrayOf(0, base, 0, min(255, base + 35))
+                val amplitudes = intArrayOf(0, base, 0, min(255, base + 45))
                 v.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
             } else {
                 v.vibrate(VibrationEffect.createWaveform(timings, -1))

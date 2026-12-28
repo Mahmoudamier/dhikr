@@ -487,7 +487,9 @@ fun HomeScreen(
                 description = active.description,
                 count = active.count,
                 target = active.target,
-                timestamp = active.lastActivityAt.takeIf { it > 0L } ?: System.currentTimeMillis()
+                timestamp = active.lastActivityAt.takeIf { it > 0L } ?: System.currentTimeMillis(),
+                theme = settings.tasbeehTheme,
+                isDark = isDark
             ),
             onDismiss = { showShare = false },
             onMessage = onMessage

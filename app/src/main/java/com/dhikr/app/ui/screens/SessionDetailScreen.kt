@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dhikr.app.data.SessionEntity
+import com.dhikr.app.data.TasbeehTheme
 import com.dhikr.app.data.goalReached
 import com.dhikr.app.data.hasGoal
 import com.dhikr.app.share.ShareCardData
@@ -77,12 +78,14 @@ import com.dhikr.app.util.ArabicText
 fun SessionDetailScreen(
     sessionId: Long,
     viewModel: DhikrViewModel,
+    isDark: Boolean,
     onBack: () -> Unit,
     onGoHome: () -> Unit,
     onMessage: (String) -> Unit
 ) {
     val sessions by viewModel.sessions.collectAsStateWithLifecycle()
     val active by viewModel.active.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     val session = sessions.firstOrNull { it.id == sessionId }
 
     var showEdit by rememberSaveable { mutableStateOf(false) }
@@ -186,7 +189,9 @@ fun SessionDetailScreen(
                     description = session.description,
                     count = session.count,
                     target = session.target,
-                    timestamp = session.lastActivityAt.takeIf { it > 0L } ?: session.savedAt
+                    timestamp = session.lastActivityAt.takeIf { it > 0L } ?: session.savedAt,
+                    theme = settings?.tasbeehTheme ?: TasbeehTheme.CLASSIC,
+                    isDark = isDark
                 ),
                 onDismiss = { showShare = false },
                 onMessage = onMessage

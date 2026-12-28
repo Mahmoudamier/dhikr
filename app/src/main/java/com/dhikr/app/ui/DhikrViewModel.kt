@@ -117,7 +117,13 @@ class DhikrViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setVibrationEnabled(enabled: Boolean) {
-        viewModelScope.launch { settingsRepository.setVibrationEnabled(enabled) }
+        viewModelScope.launch {
+            settingsRepository.setVibrationEnabled(enabled)
+            // Turning vibration on gives one sample pulse so the user knows it works right away.
+            if (enabled) {
+                graph.haptics.performPress(settings.value?.vibrationStrength ?: VibrationStrength.STRONG)
+            }
+        }
     }
 
     fun setSoundEnabled(enabled: Boolean) {
@@ -125,7 +131,11 @@ class DhikrViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setVibrationStrength(strength: VibrationStrength) {
-        viewModelScope.launch { settingsRepository.setVibrationStrength(strength) }
+        viewModelScope.launch {
+            settingsRepository.setVibrationStrength(strength)
+            // Preview the chosen strength immediately so the difference between the three is felt.
+            graph.haptics.performPress(strength)
+        }
     }
 
     fun setGoalHapticEnabled(enabled: Boolean) {

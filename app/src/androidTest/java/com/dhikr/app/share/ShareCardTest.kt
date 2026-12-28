@@ -1,11 +1,17 @@
 package com.dhikr.app.share
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.os.Build
 import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.dhikr.app.data.TasbeehTheme
+import java.io.File
+import java.io.FileOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -66,6 +72,42 @@ class ShareCardTest {
         val a = ShareCardRenderer.render(context, sample(count = 33))
         val b = ShareCardRenderer.render(context, sample(count = 34))
         assertFalse(a.sameAs(b))
+    }
+
+    @Test
+    fun rendersTheUsersOwnTasbeehThemeAndLightOrDarkBackdrop() {
+        val classicLight = ShareCardRenderer.render(context, sample())
+        val beadsLight = ShareCardRenderer.render(context, sample().copy(theme = TasbeehTheme.BEADS))
+        val classicDark = ShareCardRenderer.render(context, sample().copy(isDark = true))
+        val beadsDark = ShareCardRenderer.render(context, sample().copy(theme = TasbeehTheme.BEADS, isDark = true))
+
+        assertFalse("the chosen tasbeeh theme must change the card", classicLight.sameAs(beadsLight))
+        assertFalse("dark mode must change the backdrop", classicLight.sameAs(classicDark))
+        assertFalse(classicDark.sameAs(beadsDark))
+        // The medallion is painted in the middle while the corners stay the plain backdrop.
+        assertNotEquals(classicLight.getPixel(540, 762), classicLight.getPixel(16, 16))
+        // The backdrop is the app's own ivory gradient in light mode, not the old emerald card.
+        assertTrue(Color.red(classicLight.getPixel(16, 16)) > 200)
+        assertTrue(Color.red(classicDark.getPixel(16, 16)) < 60)
+    }
+
+    @Test
+    fun writesSampleCardsForVisualReview() {
+        val dir = InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null)
+        val samples = linkedMapOf(
+            "card-light-classic.png" to sample(),
+            "card-dark-classic.png" to sample().copy(isDark = true),
+            "card-light-beads.png" to sample(count = 33, target = null).copy(theme = TasbeehTheme.BEADS),
+            "card-dark-luxe.png" to sample(count = 100, target = 100).copy(theme = TasbeehTheme.LUXE, isDark = true),
+            "card-light-geometric.png" to sample(count = 1234, target = 1000)
+                .copy(theme = TasbeehTheme.GEOMETRIC, title = "", description = "")
+        )
+        samples.forEach { (name, data) ->
+            val bitmap = ShareCardRenderer.render(context, data)
+            val out = File(dir, name)
+            FileOutputStream(out).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            assertTrue(out.exists())
+        }
     }
 
     @Test
