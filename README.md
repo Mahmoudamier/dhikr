@@ -1,172 +1,22 @@
-<div align="center">
+# Dhikr — Arabic Electronic Tasbeeh
 
-# ذِكْر
+## About
 
-**مسبحة إلكترونية عربية أنيقة مع أذكار الصباح والمساء وأذكار متنوعة من الكتاب والسنة، تعمل دون إنترنت، وتُحدِّث نفسها من GitHub.**
+An elegant offline Arabic tasbeeh (counter) app for Android with morning and evening adhkar, goals and session history, shareable achievement cards, home-screen widgets and built-in updates from GitHub.
 
-<a href="https://github.com/Mahmoudamier/dhikr/releases/latest/download/Dhikr-release.apk">
-  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20DOWNLOAD-Dhikr%20APK%20%C2%B7%20Latest-0B7A5B?style=for-the-badge&labelColor=0B2A21" alt="Download Dhikr APK - Latest" height="62">
-</a>
+## Features
 
-<sub>اضغط الزر الأخضر لتحميل أحدث نسخة مباشرة (ملف APK) — أو <a href="https://github.com/Mahmoudamier/dhikr/releases">تصفّح كل الإصدارات</a></sub>
+- Touch-anywhere counting with optional vibration (strong by default, adjustable) and click sound
+- Selectable goal: 33, 100, 1000, a custom number, or no goal, with a progress bar; fast auto-saving of the counter
+- Morning and evening adhkar (12 each) with full vocalized text, meanings and virtues — tap any dhikr to make it the counter's goal and name
+- Session history with names and descriptions; resume any saved session where you left off
+- Achievement card after reaching a goal (count, goal, progress, Gregorian and Hijri dates) — share it or save it to Pictures
+- Six themes with preview, and light/dark/auto appearance following the system
+- Night mode: black lowest-brightness screen for counting without looking, with double vibration at the goal
+- Three synchronized home-screen widget sizes with a + button to count from the home screen
+- Automatic update check on open; manual check in Settings — your data is never lost
+- Private by design: no accounts, no ads, no tracking; the internet is only used for updates
 
-<br/>
+## Download
 
-[![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](#)
-[![Release](https://img.shields.io/github/v/release/Mahmoudamier/dhikr?label=Release&color=E9C77E)](../../releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Mahmoudamier/dhikr/total?label=Downloads&color=0B7A5B)](../../releases)
-[![Offline](https://img.shields.io/badge/Offline--first-%E2%9C%94-1B7F5C)](#)
-[![RTL](https://img.shields.io/badge/RTL-Arabic-0B7A5B)](#)
-
-</div>
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/screenshots/home.png" width="220" /><br/><sub>المسبحة</sub></td>
-    <td align="center"><img src="docs/screenshots/home-goal.png" width="220" /><br/><sub>بلوغ الهدف</sub></td>
-    <td align="center"><img src="docs/screenshots/home-dark.png" width="220" /><br/><sub>الوضع الداكن</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/adhkar.png" width="220" /><br/><sub>أذكار الصباح والمساء</sub></td>
-    <td align="center"><img src="docs/screenshots/adhkar-misc.png" width="220" /><br/><sub>أذكار متنوعة</sub></td>
-    <td align="center"><img src="docs/screenshots/adhkar-misc-meaning.png" width="220" /><br/><sub>المعنى والمناسبة والمصدر والدرجة</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/settings-top.png" width="220" /><br/><sub>الإعدادات</sub></td>
-    <td align="center"><img src="docs/screenshots/settings-reminders.png" width="220" /><br/><sub>تذكيرات الأذكار</sub></td>
-    <td align="center"><img src="docs/screenshots/settings-hijri.png" width="220" /><br/><sub>المناسبات تحت التاريخ الهجري</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/settings-contact.png" width="220" /><br/><sub>تواصل معنا والتحديثات</sub></td>
-    <td align="center"><img src="docs/screenshots/reminder-time-picker.png" width="220" /><br/><sub>اختيار وقت التذكير</sub></td>
-    <td align="center"><img src="docs/screenshots/target-picker.png" width="220" /><br/><sub>الهدف الافتراضي للذكر الجديد</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/themes.png" width="220" /><br/><sub>الثيمات الجديدة</sub></td>
-    <td align="center"><img src="docs/screenshots/home-night.png" width="220" /><br/><sub>ثيم «ليلي»</sub></td>
-    <td align="center"><img src="docs/screenshots/home-sea.png" width="220" /><br/><sub>ثيم «بحري»</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/home-rose.png" width="220" /><br/><sub>ثيم «ورد»</sub></td>
-    <td align="center"><img src="docs/screenshots/home-sand.png" width="220" /><br/><sub>ثيم «رملي»</sub></td>
-    <td align="center"><img src="docs/screenshots/adhkar-goal.png" width="220" /><br/><sub>الذكر مرتبطًا بالهدف</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/history-clear.png" width="220" /><br/><sub>مسح السجل</sub></td>
-    <td align="center"><img src="docs/screenshots/history.png" width="220" /><br/><sub>السجل</sub></td>
-    <td align="center"><img src="docs/screenshots/session-detail.png" width="220" /><br/><sub>تفاصيل الجلسة</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/share-card.png" width="220" /><br/><sub>بطاقة الإنجاز</sub></td>
-    <td align="center"><img src="docs/screenshots/share-dialog.png" width="220" /><br/><sub>مشاركة الإنجاز</sub></td>
-    <td align="center"><img src="docs/screenshots/update-dialog.png" width="220" /><br/><sub>تحديث جديد</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/widgets-gallery.png" width="220" /><br/><sub>الودجات الثمانية</sub></td>
-    <td align="center"><img src="docs/screenshots/widgets-picker.png" width="220" /><br/><sub>منتقي الودجات في أندرويد</sub></td>
-    <td align="center"><img src="docs/screenshots/widgets-home.png" width="220" /><br/><sub>المسبحة الكبيرة على الشاشة الرئيسية</sub></td>
-  </tr>
-</table>
-
----
-
-## ✨ المزايا
-
-### 📿 المسبحة
-- **العدّ باللمس**: اضغط في أي مكان من مساحة المسبحة، لا على الدائرة فقط.
-- **اهتزاز مع كل ذكر** بقوة افتراضية **قوي** ومعايرة أقوى تُحَسّ حتى مع كفر الهاتف (قابلة للتغيير: قوي / متوسط / خفيف)، مع **صوت نقر** اختياري، و**اهتزاز مزدوج** عند بلوغ الهدف.
-- **هدف قابل للاختيار**: ٣٣، ١٠٠، ١٠٠٠، عدد مخصص، أو بلا هدف — مع شريط تقدّم.
-- **حفظ تلقائي للعداد** بعد كل ضغطة: لا تفقد تقدّمك عند إغلاق التطبيق أو إعادة تشغيل الهاتف.
-
-### 📖 الأذكار: الصباح والمساء والمتنوعة
-- صفحة **«الأذكار»** فيها ثلاثة أقسام: ورد الصباح (١٢ ذكرًا)، ورد المساء (١٢ ذكرًا)، و**أذكار متنوعة** (٢٧ ذكرًا مختارًا من الكتاب والسنة الصحيحة) — بنصوصها المشكولة بخط أميري.
-- لكل ذكر في «المتنوعة»: **المعنى والفضل**، **الوقت والمناسبة**، **المصدر** (الكتاب والرقم مع رابط مباشر للمصدر)، و**الدرجة** (صحيح / حسن)، مع العدد إن ورد به تحديد وإلا «بدون عدد محدد».
-- **نسخ الذكر** (مع التشكيل) و**مشاركة الذكر** (النص كاملًا مع اسمه ومصدره ودرجته) من داخل بطاقة الذكر نفسها.
-- **الذكر مرتبط بالهدف**: اضغط **«ابدأ العدّ»** على أي ذكر فيصبح هو هدف المسبحة واسمها، ويظهر نصّه أعلى العداد لقراءته أثناء العدّ، ويُحفظ في السجل باسمه. الأذكار التي بلا عدد محدد تُعدّ بلا هدف ولا تتوقف عند رقم.
-- يمكنك التنقّل بين الأذكار من بطاقة الرئيسية (السابق / التالي)، واختيار هدفك من الأذكار مباشرة من زر **«الهدف»** في المسبحة.
-
-### 📚 الجلسات والسجل
-- حفظ الجلسات **بالاسم والوصف** (اختياريين)، والرجوع إلى أي جلسة **لاستكمالها** من حيث توقفت.
-- سجل كامل بتفاصيل كل جلسة: العدد، الهدف، تاريخ البدء، آخر نشاط، وآخر حفظ.
-- بدء ذكر جديد مع حفظ تلقائي للذكر الجاري، وتصفير العداد بتأكيد.
-- حذف جلسة واحدة من تفاصيلها، أو **مسح السجل كله** بزر «مسح السجل» مع تأكيد — دون التأثير على العداد الحالي في المسبحة.
-
-### 🏆 بطاقة الإنجاز
-- بعد بلوغ الهدف (أو من تفاصيل أي جلسة محفوظة) ينشئ التطبيق **بطاقة إنجاز بنفس شكل مسبحتك في الصفحة الرئيسية**: ثيمك المختار، الوضع الفاتح أو الداكن، والعدد الفعلي داخل الميدالية — مع اسم الجلسة ووصفها إن كتبتهما، ووسم «تم بلوغ الهدف» (أو «٢٢ من ٣٣» قبل بلوغه)، ويوم الذكر بالتاريخ الميلادي والهجري دون الوقت.
-- **بطاقة على قد المحتوى**: لا فراغات كبيرة — المسافات موزّعة بإيقاع واحد (قريب داخل المجموعة، أوسع بين الأقسام)، وكلمة «ذِكْر» تظهر مرة واحدة في الأعلى.
-- **رابط التحميل أسفل البطاقة**: سطر صغير «للتحميل من GitHub» وتحته رابط التحميل المباشر، فيصل التطبيق لمن يرى الصورة.
-- **مشاركة الصورة** عبر تطبيقات أندرويد، أو **حفظها في المعرض** داخل `Pictures/ذِكْر`.
-
-### 🔔 تذكير أذكار الصباح والمساء
-- من **الإعدادات ← التذكيرات** تفعّل تذكيرًا يوميًا مستقلًا لكل من أذكار الصباح وأذكار المساء، وتختار وقت كل منهما.
-- تنبيه محلي يعمل حتى لو كان التطبيق مغلقًا ودون إنترنت: «حان وقت أذكار الصباح 🌅» أو «حان وقت أذكار المساء 🌙»، والضغط عليه يفتح الورد المحدد مباشرة.
-- يطلب إذن الإشعارات فقط عند أول تفعيل مع توضيح سببه، وإن رُفض يشرح كيف يُفعَّل من إعدادات النظام.
-
-### 🎨 المظهر والثيمات
-- **عشرة ثيمات** للمسبحة (كلاسيكي، بسيط، هندسي، زجاجي، فخم، سبحة، **ليلي، ورد، بحري، رملي**) لكل منها شكل مختلف في الفاتح والداكن، مع معاينة قبل الاختيار.
-- وضع **فاتح / داكن / تلقائي** يتبع النظام.
-- **التاريخ الهجري** (تقويم أم القرى) و**عنوان الذكر**: اختياريان ومستقلان، مع تعديل يدوي لليوم (±٣ أيام).
-- تحت التاريخ الهجري سطر صغير يعرض **كم بقي على أقرب مناسبة** (رمضان، عيد الفطر، يوم عرفة، عيد الأضحى، عاشوراء، الإسراء والمعراج، العام الهجري الجديد): «باقي ٨ أيام على الإسراء والمعراج»، «غدًا: رمضان»، «اليوم: عيد الفطر».
-
-### ⚙️ الإعدادات
-- صفحة الإعدادات مرتّبة في بطاقات بأقسام واضحة: **المظهر**، **العدّاد**، **التذكيرات**، **تواصل معنا**، **البيانات**، **حول التطبيق** — بمسافات متناسقة وصفوف موحّدة الارتفاع.
-- **الهدف الافتراضي للذكر الجديد**: يفتح منتقيًا بصريًا ببطاقات (٣٣، ١٠٠، ١٬٠٠٠، بلا عدد، عدد مخصص) مع تمييز واضح للاختيار الحالي.
-- **تواصل معنا**: صف «إرسال ملاحظة أو اقتراح» يفتح نموذجًا قصيرًا لمراسلة المطوّر.
-
-### 🌙 وضع الذكر
-- شاشة سوداء بأقل سطوع للعدّ دون النظر إلى الشاشة، والضغط في أي مكان يزيد العداد.
-
-### 🧩 ودجات الشاشة الرئيسية (ثمانية ودجات)
-كلها **متزامنة لحظيًا** مع التطبيق في الاتجاهين: أي ضغطة على الودجة تظهر في المسبحة فورًا، وأي تغيير في التطبيق (العدد، العنوان، الهدف، الحفظ، مسح السجل) ينعكس على الودجات مباشرة. وتتبع الوضع الفاتح والداكن للنظام تلقائيًا.
-
-**ودجات تفاعلية (عدّ مباشرة من الشاشة الرئيسية):**
-- **المسبحة الصغيرة (٢×٢):** العدد الحالي واسم الذكر وزر «+» للعدّ بضغطة واحدة.
-- **شريط المسبحة (٤×١):** شريط أفقي أنيق للعدد والاسم والتقدّم نحو الهدف مع زر «+» — لا يشغل إلا سطرًا واحدًا.
-- **المسبحة المتوسطة (٣×٢):** العدد بخط كبير، الاسم، و«٢٢ من ٣٣» مع شريط تقدّم وزر «+».
-- **المسبحة الكبيرة (٣×٣):** عدّاد كامل بحبّات سبحة تُضاء واحدة تلو الأخرى مع التقدّم، وزر **«−» للتراجع** عن الضغطة الخاطئة، ووسم **«تم الهدف»** عند بلوغه، واختصار **«وضع الذكر»** (شاشة العدّ المظلمة) بجانب العنوان.
-
-**ودجات معلوماتية واختصارات (غير تفاعلية):**
-- **ورد اليوم (٤×٢):** ذكر يومي متجدّد من ورد الصباح أو المساء حسب الوقت، بنصّه المشكول واسمه وعدده — والضغط عليه يفتح الورد مباشرة في صفحة الأذكار.
-- **التاريخ الهجري (٢×٢):** اليوم والشهر والسنة الهجرية (أم القرى) مع اسم اليوم، وسطر أقرب مناسبة («باقي ٨ أيام على الإسراء والمعراج»، ويُبرزها بالذهبي يوم حلولها) — ويحترم تعديل التاريخ اليدوي من الإعدادات.
-- **حصيلة الذكر (٢×٢):** مجموع ما ذكرته منذ أول استخدام (كل الجلسات المحفوظة + العدّاد الحالي دون تكرار) وعدد الجلسات — والضغط عليه يفتح السجل.
-- **اختصارات سريعة (٤×١):** أربعة اختصارات بضغطة واحدة: المسبحة، وضع الذكر، الأذكار، السجل.
-
-كل ودجة تأتي بمعاينة حقيقية داخل منتقي الودجات في أندرويد، وتُضاف من الضغط المطوّل على الشاشة الرئيسية ← «الودجات» ← «ذِكْر».
-
-### 🪪 الهوية والأيقونات
-- **أيقونة تطبيق جديدة**: حلقة سبحة خضراء بحبّاتها وتفاصيلها الذهبية واسم «ذِكر» في المنتصف — بأحجام متكيّفة (Adaptive) ودائرية وأيقونة أحادية اللون تتبع ثيمات أندرويد، وأيقونة إشعار مطابقة لها.
-- **أيقونات أوضح داخل التطبيق**: أيقونة سبحة خاصة بتبويب «المسبحة» وأزرار «العودة إلى المسبحة»، وساعة لـ«آخر نشاط»، وعلامة صح للمتن، و«احتفال» لاهتزاز بلوغ الهدف، و«علامة مرجعية» لأذكار متنوعة — كلّها مألوفة ومفهومة من أول نظرة.
-
-### 🔄 تحديث تلقائي
-- يصلّك كل إصدار جديد داخل التطبيق: يظهر «ما الجديد» **مختصرًا في أهم النقاط** (حتى خمس نقاط قصيرة بالعربية الفصحى) ثم **تحديث الآن** ثم **تثبيت الآن** — دون أن تفقد أذكارك أو جلساتك.
-- الفحص تلقائي عند فتح التطبيق، ويمكنك التحقق يدويًا من **الإعدادات ← التحقق من التحديثات**.
-
-### 🔒 الخصوصية
-- كل بياناتك على جهازك فقط: بلا حسابات، بلا إعلانات، بلا تتبّع.
-- لا يتصل التطبيق بالإنترنت إلا للتحقق من التحديثات وتنزيلها بموافقتك، وبصمت تام عند انقطاع الاتصال.
-
----
-
-## 📲 التثبيت
-
-<div align="center">
-  <a href="https://github.com/Mahmoudamier/dhikr/releases/latest/download/Dhikr-release.apk">
-    <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20DOWNLOAD-Dhikr%20APK%20%C2%B7%20Latest-0B7A5B?style=for-the-badge&labelColor=0B2A21" alt="Download Dhikr APK - Latest" height="56">
-  </a>
-</div>
-
-1. اضغط الزر الأخضر **«⬇️ DOWNLOAD — Dhikr APK»** بالأعلى — سيبدأ تنزيل ملف `Dhikr-release.apk` مباشرة دون أي خطوات أخرى.
-2. افتح الملف الذي نزل على هاتفك (من الإشعار أو من مجلد التنزيلات).
-3. اضغط **تثبيت**، وإن ظهرت رسالة «السماح بالتثبيت من هذا المصدر» فعّل السماح ثم أكمل.
-
-> **رابط التحميل المباشر (يعمل دائمًا لأحدث إصدار):**
-> https://github.com/Mahmoudamier/dhikr/releases/latest/download/Dhikr-release.apk
-> ويمكنك بدلًا من ذلك فتح صفحة [**الإصدارات**](../../releases) وتنزيل أي إصدار تريده.
-
-> **يعمل على أي جهاز أندرويد 8.0 (API 26) فأحدث** — هواتف وأجهزة لوحية، بكل المعماريات.
-
----
-
-<div align="center">
-<sub>ذِكْر • مسبحة إلكترونية عربية — صُنع بحب 💚</sub>
-</div>
+- [Dhikr-release.apk](https://github.com/Mahmoudamier/dhikr/releases/latest/download/Dhikr-release.apk)
